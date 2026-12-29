@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* Tokens del diseño (estilo D · Redondeada). Ver CLAUDE.md */
+@theme {
+  --font-sans: var(--sans);
+  --font-heading: var(--heading);
+
+  --color-primary: #005264;
+  --color-primary-dark: #003a47;
+  --color-ink: #10262d;
+  --color-accent: #f07d00;
+  --color-accent-dark: #c96800;
+  --color-canvas: #eaf0f2;
+  --color-surface: #ffffff;
+  --color-surface-2: #f5f8f9;
+  --color-line: #dbe4e7;
+  --color-muted: #5a7078;
+
+  --color-tint-blue: #e3f1f4;
+  --color-tint-orange: #fff3e6;
+  --color-tint-purple: #ece9f6;
+
+  --color-danger: #d64533;
+  --color-danger-tint: #fde4e1;
+  --color-danger-ink: #9a2a1d;
+  --color-warn: #e0a800;
+  --color-warn-tint: #fff3cf;
+  --color-warn-ink: #7a5600;
+  --color-ok: #2f9e5b;
+  --color-ok-tint: #dcf3e4;
+  --color-ok-ink: #1d6b3a;
+
+  --radius-card: 28px;
+  --radius-block: 22px;
+
+  --animate-rise: rise 0.55s ease both;
+  --animate-live: live 1.8s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes live {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(1.35);
+    }
+  }
+}
