@@ -4,22 +4,26 @@ import { getCatalog } from '../catalogs/definitions'
 /** Roles de Entra ID (los mismos que valida la API). Los de área se llaman como su sección del menú. */
 const ADMIN = 'Admin'
 const AREAS = ['Comercial', 'Operaciones', 'Finanzas']
-/** Aprueba tarifas. Provisional: cualquiera de Comercial (igual que AppRoles.TariffApprover en la API). */
-const TARIFF_APPROVER = 'Comercial'
+/** Jefatura de Comercial: todo lo de Comercial y además, en exclusiva, decide las tarifas (ni Admin). */
+const COMMERCIAL_MANAGER = 'JEFE_COMERCIAL'
 
 export const RolesContext = createContext<string[]>([])
 export const useRoles = () => useContext(RolesContext)
 
-/** True si tiene el rol; el administrador siempre pasa. */
+const includesRole = (roles: string[], role: string) => roles.some((r) => r.toLowerCase() === role.toLowerCase())
+
+/** True si tiene el rol; el administrador siempre pasa y la jefatura cuenta como Comercial. */
 export const hasRole = (roles: string[], role: string) =>
-  roles.some((r) => [ADMIN, role].some((allowed) => allowed.toLowerCase() === r.toLowerCase()))
+  includesRole(roles, ADMIN) ||
+  includesRole(roles, role) ||
+  (role === 'Comercial' && includesRole(roles, COMMERCIAL_MANAGER))
 
 export const isAdmin = (roles: string[]) => roles.some((r) => r.toLowerCase() === ADMIN.toLowerCase())
 
 /** True si puede entrar a la aplicación: administrador o algún área. */
 export const hasAccess = (roles: string[]) => AREAS.some((area) => hasRole(roles, area))
 
-export const canApproveTariff = (roles: string[]) => hasRole(roles, TARIFF_APPROVER)
+export const canApproveTariff = (roles: string[]) => includesRole(roles, COMMERCIAL_MANAGER)
 
 /** Decide qué páginas se muestran en el menú y se pueden abrir (la API valida por su cuenta). */
 export function canOpen(roles: string[], path: string): boolean {

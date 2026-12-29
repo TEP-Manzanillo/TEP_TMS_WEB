@@ -8,6 +8,7 @@ import { btnAccent, btnGhost, btnPrimary, card, cardTitle } from '../ui'
 import { hasRole, useRoles } from '../../auth/roles'
 import { errorMessage, useApi } from '../../services/api'
 import { STATUS, formatDateTime } from '../../services/requests'
+import { POD_DOCUMENT } from '../../services/requestExtras'
 import type { AdditionalCharge, RequestDocument, RequestLog } from '../../services/requestExtras'
 import type { RequestContainer } from '../../services/requests'
 
@@ -90,7 +91,9 @@ export default function RequestExtras({
 
   const documentsOpen = status !== STATUS.Rejected && status !== STATUS.Cancelled
   const canAddService = status !== STATUS.Draft && !FINISHED.includes(status)
-  const canFinish = isOperations && status === STATUS.Delivered
+  // Sin flete no hay viajes que la dejen Entregada: se finaliza desde Proveedor asignado.
+  const canFinish = isOperations && (status === STATUS.Delivered || (status === STATUS.Assigned && !hasFreight))
+  const hasPod = data?.documents.some((d) => d.type === POD_DOCUMENT) ?? false
 
   return (
     <>
@@ -109,11 +112,23 @@ export default function RequestExtras({
             </button>
           )}
           {canFinish && (
-            <button type="button" onClick={() => setModal('finish')} className={btnAccent}>
+            <button
+              type="button"
+              disabled={!hasPod}
+              aria-describedby={hasPod ? undefined : 'pod-required'}
+              onClick={() => setModal('finish')}
+              className={btnAccent}
+            >
               Finalizar orden
             </button>
           )}
         </div>
+      )}
+
+      {canFinish && data && !hasPod && (
+        <p id="pod-required" className="px-2 text-right text-sm font-bold text-muted">
+          Adjunta el POD (evidencia de entrega) para poder finalizar.
+        </p>
       )}
 
       {data && (

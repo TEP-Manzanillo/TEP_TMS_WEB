@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DragEvent, ReactNode } from 'react'
+import DocumentPreview from './DocumentPreview'
 import Icon from '../Icon'
 import { btnAccent, btnGhost, card, cardTitle, fieldBase } from '../ui'
 import { errorMessage, useApi } from '../../services/api'
@@ -84,7 +85,7 @@ export default function DocumentsSection({
             return (
               <DocumentSlot key={kind.value} kind={kind} path={path} canUpload={canUpload} onUploaded={onChanged}>
                 {files.map((doc) => (
-                  <li key={doc.id} className="flex items-center gap-2 rounded-block bg-surface-2 py-2 pr-2 pl-4">
+                  <li key={doc.id} className="flex flex-wrap items-center gap-2 rounded-block bg-surface-2 py-2 pr-2 pl-4">
                     <div className="min-w-0 flex-1">
                       <p className="break-all font-bold">{doc.description ?? doc.fileName}</p>
                       <p className="break-all text-sm text-muted">
@@ -92,6 +93,7 @@ export default function DocumentsSection({
                         {fileSize(doc.sizeBytes)} · {doc.createdBy} · {formatDateTime(doc.createdDate)}
                       </p>
                     </div>
+                    <DocumentPreview path={path} doc={doc} />
                     <button type="button" onClick={() => void download(doc)} className={`${btnGhost} !px-4`}>
                       Descargar
                     </button>

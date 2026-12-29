@@ -20,6 +20,8 @@ export const DOCUMENT_KINDS: Array<{ value: number; label: string; icon: IconNam
   { value: 14, label: 'Otro', icon: 'file' },
 ]
 export const OTHER_DOCUMENT = 14
+/** Obligatorio para finalizar la orden. */
+export const POD_DOCUMENT = 5
 /** Tipos que piden un texto para identificar el archivo (lo que se escribe en la descripción). */
 export const DESCRIBED_DOCUMENTS: Record<number, string> = {
   [OTHER_DOCUMENT]: 'Describe el documento',
