@@ -56,7 +56,7 @@ No hay test runner configurado.
 
 - Flujo MSAL: el login usa `redirectUri` = `/login`; el token de API se obtiene con `acquireTokenSilent` y `apiRequest`, con fallback a interacción ante `InteractionRequiredAuthError` (ver `Dashboard.tsx`).
 - Cache de sesión en `sessionStorage`.
-- `apiBaseUrl` está fijo en `http://localhost:5006` dentro de `msalConfig.ts` (no hay `.env` para esto). Si se agregan entornos, moverlo a variables `import.meta.env.VITE_*`.
+- `apiBaseUrl` (en `msalConfig.ts`) es `/api` en desarrollo (proxy de Vite a `http://localhost:5006`) y la URL fija de la API de Azure en el build. Si se agregan más entornos, moverlo a variables `import.meta.env.VITE_*`.
 - Google Maps: el front **no** llama a Google; usa `/mapas` de la API (`src/services/places.ts`), que guarda la llave (`GoogleMaps:ApiKey`, user secrets en local, `GoogleMaps__ApiKey` en servidor). Busca con Places API (New) en el catálogo de lugares y, en servicios de transporte, calcula los km con Routes API (ruta de auto, un sentido; editable). No restringir la llave por HTTP referrer; sí por API (y por IP del servidor). Los mapas (`components/maps/`: elegir el punto exacto de una ubicación y vista previa de la ruta) usan Maps JavaScript API con **otra** llave, de navegador (`VITE_GOOGLE_MAPS_BROWSER_KEY` en `.env.local`), restringida por dominio y solo a esa API.
 - Las llamadas a la API deben enviar `Authorization: Bearer <access token>` obtenido con `apiRequest`.
 

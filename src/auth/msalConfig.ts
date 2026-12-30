@@ -34,7 +34,10 @@ export const loginRequest: PopupRequest = {
 };
 
 // En desarrollo se usa el proxy de Vite (/api → http://localhost:5006); ver vite.config.ts.
-export const apiBaseUrl = import.meta.env.DEV ? "/api" : "http://localhost:5006";
+// El build publicado llama directo a la API de Azure (requiere el origen del front en su CORS).
+export const apiBaseUrl = import.meta.env.DEV
+    ? "/api"
+    : "https://apptep-dph8e3ambpaqedfk.westus3-01.azurewebsites.net";
 
 // Permisos para consumir TMS-API
 export const apiRequest: PopupRequest = {
