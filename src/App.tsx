@@ -1,4 +1,5 @@
-import { useIsAuthenticated } from '@azure/msal-react'
+import { InteractionStatus } from '@azure/msal-browser'
+import { useIsAuthenticated, useMsal } from '@azure/msal-react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import Login from './pages/Login'
@@ -32,6 +33,11 @@ function PublicRoute({ children }: { children: ReactNode }) {
 }
 
 function App() {
+  const { inProgress } = useMsal()
+
+  // Al recargar, MSAL aún no ha restaurado la sesión: decidir la ruta ahora mandaría al login y de ahí al inicio.
+  if (inProgress === InteractionStatus.Startup || inProgress === InteractionStatus.HandleRedirect) return null
+
   return (
     <BrowserRouter>
       <Routes>
