@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import ContainerBatch from '../components/requests/ContainerBatch'
 import ContainerFields from '../components/requests/ContainerFields'
+import DraftSteps from '../components/requests/DraftSteps'
 import RequestExtras from '../components/requests/RequestExtras'
 import ServiceLineFields from '../components/requests/ServiceLineFields'
-import { btnAccent, btnGhost, btnPrimary, card, cardTitle, fieldBase, fieldLabel } from '../components/ui'
+import Steps from '../components/requests/Steps'
+import { btnGhost, btnPrimary, card, cardTitle, fieldBase, fieldLabel } from '../components/ui'
 import type { LabelContext, Row } from '../catalogs/types'
 import { errorMessage, useApi } from '../services/api'
 import { STATUS, STATUS_LABEL, containerLabel, folio, money, useLookups } from '../services/requests'
@@ -164,6 +166,8 @@ function EditorLoader({ id, lookups, ctx }: { id: number | null; lookups: Record
   const [request, setRequest] = useState<CommercialRequest | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (id === null) return
@@ -198,6 +202,23 @@ function EditorLoader({ id, lookups, ctx }: { id: number | null; lookups: Record
       </div>
     )
 
+  const draft = request === null || request.status === STATUS.Draft
+  const step = request && draft ? Number(params.get('paso')) : 1
+  const goTo = (next: number) => setParams({ paso: String(next) }, { replace: true })
+
+  if (request && (step === 2 || step === 3))
+    return (
+      <DraftSteps
+        request={request}
+        step={step}
+        ctx={ctx}
+        onStep={goTo}
+        onSent={() =>
+          navigate('/comercial/solicitudes', { state: { notice: `${folio(request.id)}: enviada a Operaciones.` } })
+        }
+      />
+    )
+
   return (
     <>
       {/* La clave vuelve a llenar el formulario cuando se agrega un servicio. */}
@@ -206,8 +227,13 @@ function EditorLoader({ id, lookups, ctx }: { id: number | null; lookups: Record
         request={request}
         lookups={lookups}
         ctx={ctx}
+        onSaved={(saved) => {
+          if (!request) return navigate(`/comercial/solicitudes/${saved.id}?paso=2`, { replace: true })
+          setRequest(saved)
+          goTo(2)
+        }}
       />
-      {request && (
+      {request && !draft && (
         <RequestExtras
           requestId={request.id}
           status={request.status}
@@ -241,10 +267,12 @@ function EditorForm({
   request,
   lookups,
   ctx,
+  onSaved,
 }: {
   request: CommercialRequest | null
   lookups: Record<string, Row[]>
   ctx: LabelContext
+  onSaved: (saved: CommercialRequest) => void
 }) {
   const api = useApi()
   const navigate = useNavigate()
@@ -316,23 +344,6 @@ function EditorForm({
     }
   }
 
-  const leave = (notice: string) => navigate('/comercial/solicitudes', { state: { notice } })
-
-  const save = async (andSend: boolean) => {
-    const saved = await persist()
-    if (!saved) return
-    if (!andSend) return leave(`${folio(saved.id)}: borrador guardado.`)
-    try {
-      await api(`/solicitudes/${saved.id}/enviar`, { method: 'POST' })
-      leave(`${folio(saved.id)}: enviada a Operaciones.`)
-    } catch (e) {
-      setError(`Se guardó el borrador ${folio(saved.id)}, pero no se pudo enviar: ${errorMessage(e)}`)
-      setSaving(false)
-      // La pantalla debe seguir sobre el borrador guardado, no crear otro.
-      if (!request) navigate(`/comercial/solicitudes/${saved.id}`, { replace: true })
-    }
-  }
-
   // Guarda el borrador antes de salir, para no perder lo capturado.
   const createTariff = async (line: LineForm) => {
     const saved = await persist()
@@ -345,7 +356,9 @@ function EditorForm({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    void save(false)
+    void persist().then((saved) => {
+      if (saved) onSaved(saved)
+    })
   }
 
   return (
@@ -362,6 +375,8 @@ function EditorForm({
           Volver
         </Link>
       </header>
+
+      {!readOnly && <Steps current={1} />}
 
       {readOnly && (
         <p role="status" className="rounded-full bg-tint-blue px-5 py-3 text-sm font-bold text-primary-dark">
@@ -602,15 +617,11 @@ function EditorForm({
 
       {!readOnly && (
         <div className="flex flex-wrap items-center justify-end gap-3 px-2 pb-4">
-          {!ready && <p className="text-sm font-semibold text-muted">Para enviar, todos los servicios necesitan tarifa.</p>}
           <Link to="/comercial/solicitudes" className={btnGhost}>
             Cancelar
           </Link>
           <button type="submit" disabled={saving} className={btnPrimary}>
-            Guardar borrador
-          </button>
-          <button type="button" disabled={saving || !ready} onClick={() => void save(true)} className={btnAccent}>
-            Guardar y enviar
+            {saving ? 'Guardando…' : 'Siguiente'}
           </button>
         </div>
       )}

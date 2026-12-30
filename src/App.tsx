@@ -8,6 +8,7 @@ import Catalog from './pages/Catalog'
 import CatalogDetail from './pages/CatalogDetail'
 import Dashboard from './pages/Dashboard'
 import CommercialRequests from './pages/CommercialRequests'
+import RequestDocuments from './pages/RequestDocuments'
 import RequestEditor from './pages/RequestEditor'
 import RequestWorkspace from './pages/RequestWorkspace'
 import Requests from './pages/Requests'
@@ -55,7 +56,9 @@ function App() {
           <Route path="/comercial/solicitudes" element={<CommercialRequests />} />
           <Route path="/comercial/solicitudes/nueva" element={<RequestEditor />} />
           <Route path="/comercial/solicitudes/:id" element={<RequestEditor />} />
+          <Route path="/comercial/solicitudes/:id/documentos" element={<RequestDocuments />} />
           <Route path="/operaciones/solicitudes" element={<Requests />} />
+          <Route path="/operaciones/solicitudes/:id/documentos" element={<RequestDocuments />} />
           <Route path="/operaciones/solicitudes/:id" element={<RequestWorkspace />} />
           <Route path="/tarifas" element={<Tariffs />} />
           <Route path="/tarifas/nueva" element={<TariffEditor mode="create" />} />

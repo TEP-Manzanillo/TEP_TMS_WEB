@@ -2,6 +2,12 @@ import type { IconName } from '../components/Icon'
 
 /** Mismos valores que ServiceRequestDocumentType en la API. */
 export const DOCUMENT_KINDS: Array<{ value: number; label: string; icon: IconName }> = [
+  { value: 17, label: 'Constancia de situación fiscal', icon: 'file' },
+  { value: 18, label: 'Opinión de cumplimiento (vigente)', icon: 'file' },
+  { value: 19, label: 'Comprobante de domicilio (vigente)', icon: 'pin' },
+  { value: 20, label: 'Carátula bancaria', icon: 'tag' },
+  { value: 21, label: 'Acta constitutiva', icon: 'list' },
+  { value: 22, label: 'Identificación del representante legal', icon: 'idCard' },
   { value: 1, label: 'DODA', icon: 'file' },
   { value: 2, label: 'Pedimento', icon: 'file' },
   { value: 3, label: 'Cita', icon: 'bell' },
@@ -20,6 +26,10 @@ export const DOCUMENT_KINDS: Array<{ value: number; label: string; icon: IconNam
   { value: 14, label: 'Otro', icon: 'file' },
 ]
 export const OTHER_DOCUMENT = 14
+/** Información del cliente: es lo único que Comercial sube y quita. Las dos últimas son de persona moral. */
+export const CLIENT_DOCUMENTS = [17, 18, 19, 20, 21, 22]
+/** Sin ellas no se puede enviar la solicitud. */
+export const REQUIRED_CLIENT_DOCUMENTS = [17, 18, 19, 20]
 /** Obligatorio para finalizar la orden. */
 export const POD_DOCUMENT = 5
 /** Tipos que piden un texto para identificar el archivo (lo que se escribe en la descripción). */
@@ -28,7 +38,7 @@ export const DESCRIBED_DOCUMENTS: Record<number, string> = {
   15: 'Nombre del operador',
   16: 'Nombre del operador',
 }
-/** POD, foto de entrega y captura GPS: se pueden subir varios archivos a la vez. */
+/** POD, foto de entrega y captura GPS acumulan archivos; los demás se reemplazan. */
 export const MULTI_FILE_DOCUMENTS = [5, 6, 7]
 
 export const CHARGE_TYPES = [

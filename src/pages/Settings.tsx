@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import Icon from '../components/Icon'
+import { errorMessage } from '../services/api'
+import { formatDateTime } from '../services/requests'
 import { btnAccent, btnGhost, card, cardTitle, fieldBase, fieldLabel } from '../components/ui'
 import {
   ALERT_LEVELS,
   ALERT_MAX_LENGTH,
-  clearGlobalAlert,
-  publishGlobalAlert,
   useGlobalAlert,
+  useGlobalAlertActions,
 } from '../services/globalAlert'
 import type { AlertLevel } from '../services/globalAlert'
 
@@ -16,15 +17,33 @@ export default function Settings() {
   const [message, setMessage] = useState('')
   const [level, setLevel] = useState<AlertLevel>('info')
   const [published, setPublished] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const { publish, clear } = useGlobalAlertActions()
 
-  const canPublish = message.trim().length > 0
+  const canPublish = message.trim().length > 0 && !busy
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true)
+    setError('')
+    setPublished(false)
+    try {
+      await action()
+    } catch (e) {
+      setError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     if (!canPublish) return
-    publishGlobalAlert(message, level)
-    setMessage('')
-    setPublished(true)
+    void run(async () => {
+      await publish(message, level)
+      setMessage('')
+      setPublished(true)
+    })
   }
 
   return (
@@ -88,6 +107,11 @@ export default function Settings() {
                 Alerta publicada.
               </p>
             )}
+            {error && (
+              <p role="alert" className="text-sm font-bold text-danger-ink">
+                {error}
+              </p>
+            )}
           </div>
         </form>
       </section>
@@ -100,21 +124,14 @@ export default function Settings() {
           </p>
           <p className="mt-2 text-sm text-muted">
             {ALERT_LEVELS.find((l) => l.value === current.level)?.label} · publicada el{' '}
-            {new Date(current.createdAt).toLocaleString('es-MX', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
+            {formatDateTime(current.createdDate)}
           </p>
-          <button type="button" onClick={clearGlobalAlert} className={`${btnGhost} mt-4`}>
+          <button type="button" onClick={() => void run(clear)} disabled={busy} className={`${btnGhost} mt-4`}>
             <Icon name="trash" />
             Retirar alerta
           </button>
         </section>
       )}
-
-      <p className="px-2 text-sm text-muted">
-        Por ahora la alerta se guarda en este navegador; todavía no se envía a otros usuarios.
-      </p>
     </div>
   )
 }

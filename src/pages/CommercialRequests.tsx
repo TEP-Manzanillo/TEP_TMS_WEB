@@ -239,6 +239,14 @@ function CommercialView({
                       </td>
                       <td className="px-4 py-2">
                         <div className="flex items-center justify-end gap-2">
+                          <Link
+                            to={`/comercial/solicitudes/${row.id}/documentos`}
+                            aria-label={`Documentos de ${folio(row.id)}`}
+                            title="Documentos"
+                            className="flex size-11 items-center justify-center rounded-full text-primary transition hover:-translate-y-px hover:bg-tint-purple"
+                          >
+                            <Icon name="file" />
+                          </Link>
                           <button
                             type="button"
                             onClick={() => navigate(`/comercial/solicitudes/${row.id}`)}

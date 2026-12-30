@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import { formatDateTime } from '../services/requests'
 import {
   dismissGlobalAlert,
   useDismissedAlertId,
@@ -17,7 +18,7 @@ export default function GlobalAlertBanner() {
   const alert = useGlobalAlert()
   const dismissedId = useDismissedAlertId()
 
-  if (!alert || alert.id === dismissedId) return null
+  if (!alert || String(alert.id) === dismissedId) return null
 
   const { box, label } = STYLES[alert.level]
 
@@ -33,10 +34,7 @@ export default function GlobalAlertBanner() {
         <p className="text-sm font-extrabold uppercase tracking-wide">
           {label}
           <span className="ml-2 font-semibold normal-case tracking-normal opacity-75">
-            {new Date(alert.createdAt).toLocaleString('es-MX', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
+            {formatDateTime(alert.createdDate)}
           </span>
         </p>
         <p className="mt-1 break-words font-semibold">{alert.message}</p>

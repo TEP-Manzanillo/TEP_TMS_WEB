@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import AddServiceModal from './AddServiceModal'
 import ChargesSection from './ChargesSection'
-import DocumentsSection from './DocumentsSection'
 import Icon from '../Icon'
 import Modal from '../Modal'
 import { btnAccent, btnGhost, btnPrimary, card, cardTitle } from '../ui'
@@ -21,7 +21,7 @@ interface Extras {
 /** Estados en los que ya no se agregan servicios ni cambian los cargos. */
 const FINISHED: number[] = [STATUS.Closed, STATUS.Completed, STATUS.Rejected, STATUS.Cancelled]
 
-/** Documentos, cargos, servicios agregados y cierre de una solicitud. La API valida los mismos permisos. */
+/** Acceso a documentos, cargos, servicios agregados y cierre de una solicitud. La API valida los mismos permisos. */
 export default function RequestExtras({
   requestId,
   status,
@@ -39,6 +39,7 @@ export default function RequestExtras({
   onChanged: () => void
 }) {
   const api = useApi()
+  const section = useLocation().pathname.split('/')[1]
   const roles = useRoles()
   const isOperations = hasRole(roles, 'Operaciones')
   const [data, setData] = useState<Extras | null>(null)
@@ -89,7 +90,6 @@ export default function RequestExtras({
     }
   }
 
-  const documentsOpen = status !== STATUS.Rejected && status !== STATUS.Cancelled
   const canAddService = status !== STATUS.Draft && !FINISHED.includes(status)
   // Sin flete no hay viajes que la dejen Entregada: se finaliza desde Proveedor asignado.
   const canFinish = isOperations && (status === STATUS.Delivered || (status === STATUS.Assigned && !hasFreight))
@@ -103,27 +103,29 @@ export default function RequestExtras({
         </p>
       )}
 
-      {(canAddService || canFinish) && (
-        <div className="flex flex-wrap justify-end gap-3 px-2">
-          {canAddService && (
-            <button type="button" onClick={() => setModal('service')} className={btnGhost}>
-              <Icon name="plus" />
-              Agregar servicio
-            </button>
-          )}
-          {canFinish && (
-            <button
-              type="button"
-              disabled={!hasPod}
-              aria-describedby={hasPod ? undefined : 'pod-required'}
-              onClick={() => setModal('finish')}
-              className={btnAccent}
-            >
-              Finalizar orden
-            </button>
-          )}
-        </div>
-      )}
+      <div className="flex flex-wrap justify-end gap-3 px-2">
+        <Link to={`/${section}/solicitudes/${requestId}/documentos`} className={btnGhost}>
+          <Icon name="file" />
+          Documentos{data ? ` (${data.documents.length})` : ''}
+        </Link>
+        {canAddService && (
+          <button type="button" onClick={() => setModal('service')} className={btnGhost}>
+            <Icon name="plus" />
+            Agregar servicio
+          </button>
+        )}
+        {canFinish && (
+          <button
+            type="button"
+            disabled={!hasPod}
+            aria-describedby={hasPod ? undefined : 'pod-required'}
+            onClick={() => setModal('finish')}
+            className={btnAccent}
+          >
+            Finalizar orden
+          </button>
+        )}
+      </div>
 
       {canFinish && data && !hasPod && (
         <p id="pod-required" className="px-2 text-right text-sm font-bold text-muted">
@@ -133,13 +135,6 @@ export default function RequestExtras({
 
       {data && (
         <>
-          <DocumentsSection
-            requestId={requestId}
-            documents={data.documents}
-            canUpload={documentsOpen}
-            canRemove={documentsOpen && isOperations}
-            onChanged={reload}
-          />
           <ChargesSection
             requestId={requestId}
             charges={data.charges}
