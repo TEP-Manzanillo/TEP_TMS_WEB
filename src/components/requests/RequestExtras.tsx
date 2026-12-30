@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import AddServiceModal from './AddServiceModal'
 import ChargesSection from './ChargesSection'
+import MissingNumbers from './MissingNumbers'
 import Icon from '../Icon'
 import Modal from '../Modal'
 import { btnAccent, btnGhost, btnPrimary, card, cardTitle } from '../ui'
@@ -126,6 +127,10 @@ export default function RequestExtras({
           </button>
         )}
       </div>
+
+      {!FINISHED.includes(status) && (
+        <MissingNumbers requestId={requestId} containers={containers} onSaved={changed} />
+      )}
 
       {canFinish && data && !hasPod && (
         <p id="pod-required" className="px-2 text-right text-sm font-bold text-muted">

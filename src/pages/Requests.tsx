@@ -326,7 +326,7 @@ function Details({ row, ctx }: { row: OpsRequest; ctx: LabelContext }) {
                   {line.notes && <span className="block text-muted">{line.notes}</span>}
                 </td>
                 <td className="px-3 py-2">{line.quantity}</td>
-                <td className="max-w-48 px-3 py-2">{line.containers.map((c) => containerLabel(c.number)).join(', ') || '—'}</td>
+                <td className="max-w-48 px-3 py-2">{line.containers.map((c) => containerLabel(c)).join(', ') || '—'}</td>
                 <td className="px-3 py-2">{money(line.unitCost, line.currency)}</td>
                 <td className="px-3 py-2 font-bold">{money(line.quantity * line.unitCost, line.currency)}</td>
               </tr>

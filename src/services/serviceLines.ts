@@ -1,5 +1,6 @@
 import type { LabelContext, Row } from '../catalogs/types'
 import type { PricedLine, RequestContainer } from './requests'
+import { isValidContainerNumber } from './containerNumber'
 
 /** Captura de un contenedor o bulto de carga suelta. */
 export interface ContainerForm {
@@ -13,6 +14,9 @@ export interface ContainerForm {
   lengthM: string
   widthM: string
   heightM: string
+  /** Grupo de la captura y si su peso se cambió a mano; no se guardan. */
+  groupKey?: string
+  weightEdited?: boolean
 }
 
 /** Captura de un servicio (flete, servicio comercial o ambos); el precio lo pone la tarifa. */
@@ -81,7 +85,9 @@ export function containerError(c: ContainerForm): string | null {
     const sized = Number(c.lengthM) > 0 && Number(c.widthM) > 0 && Number(c.heightM) > 0
     return sized ? null : 'La carga suelta necesita largo, ancho y alto.'
   }
-  if (!c.number.trim()) return 'Captura el número de contenedor.'
+  // El número puede llegar después; si está, debe ser válido.
+  const number = c.number.trim().toUpperCase()
+  if (number && !isValidContainerNumber(number)) return `El número ${number} no es válido (revisa el dígito verificador).`
   if (!c.containerTypeId) return 'Elige el tipo de contenedor.'
   return c.cargoTypeId ? null : 'Elige el tipo de carga.'
 }
@@ -92,7 +98,7 @@ export function lineError(l: LineForm): string | null {
 }
 
 export const containerPayload = (c: ContainerForm) => ({
-  number: c.isLooseCargo ? null : c.number.trim().toUpperCase(),
+  number: c.isLooseCargo ? null : c.number.trim().toUpperCase() || null,
   containerTypeId: c.isLooseCargo ? null : num(c.containerTypeId),
   weightKg: num(c.weightKg),
   cargoTypeId: num(c.cargoTypeId),

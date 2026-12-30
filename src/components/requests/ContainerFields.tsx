@@ -62,7 +62,7 @@ export default function ContainerFields({
         <>
           <label className="block">
             <span className={fieldLabel}>
-              Número <span className="text-danger">*</span>
+              Número
             </span>
             <input
               type="text"

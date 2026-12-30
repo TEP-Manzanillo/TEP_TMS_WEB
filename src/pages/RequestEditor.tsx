@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import ContainerBatch from '../components/requests/ContainerBatch'
-import ContainerFields from '../components/requests/ContainerFields'
+import ContainerGroup from '../components/requests/ContainerGroup'
+import ContainerSummary from '../components/requests/ContainerSummary'
 import DraftSteps from '../components/requests/DraftSteps'
 import RequestExtras from '../components/requests/RequestExtras'
 import ServiceLineFields from '../components/requests/ServiceLineFields'
@@ -11,7 +11,7 @@ import Steps from '../components/requests/Steps'
 import { btnGhost, btnPrimary, card, cardTitle, fieldBase, fieldLabel } from '../components/ui'
 import type { LabelContext, Row } from '../catalogs/types'
 import { errorMessage, useApi } from '../services/api'
-import { STATUS, STATUS_LABEL, containerLabel, folio, money, useLookups } from '../services/requests'
+import { STATUS, STATUS_LABEL, folio, money, useLookups } from '../services/requests'
 import type { CommercialRequest, PricedLine } from '../services/requests'
 import {
   containerError,
@@ -19,7 +19,6 @@ import {
   containerPayload,
   lineError,
   linePayload,
-  newContainer,
   newLine,
   num,
   toContainerForm,
@@ -27,6 +26,8 @@ import {
 } from '../services/serviceLines'
 import type { ContainerForm, LineForm } from '../services/serviceLines'
 import { OPERATION_TYPES } from '../services/tariffs'
+import { applyGroup, newGroup, toGroups } from '../services/containerGroups'
+import type { GroupForm } from '../services/containerGroups'
 
 interface FormState {
   clientId: string
@@ -37,12 +38,13 @@ interface FormState {
   billOfLading: string
   customsDeclaration: string
   notes: string
+  groups: GroupForm[]
   containers: ContainerForm[]
   lines: LineForm[]
 }
 
 function initialForm(r: CommercialRequest | null): FormState {
-  const containers = r && r.containers.length ? r.containers.map(toContainerForm) : [newContainer()]
+  const { groups, containers } = toGroups(r?.containers.map(toContainerForm) ?? [])
   return {
     clientId: r ? String(r.clientId) : '',
     operationType: r ? String(r.operationType) : '',
@@ -52,20 +54,34 @@ function initialForm(r: CommercialRequest | null): FormState {
     billOfLading: r?.billOfLading ?? '',
     customsDeclaration: r?.customsDeclaration ?? '',
     notes: r?.notes ?? '',
+    groups,
     containers,
     lines: r ? r.lines.map((l) => toLineForm(l, containers)) : [newLine()],
   }
 }
 
-function formError(form: FormState): string | null {
+function headerError(form: FormState): string | null {
   if (!form.clientId) return 'Elige el cliente.'
-  if (!form.operationType) return 'Elige el tipo de operación.'
-  if (!form.appointmentDate && form.lines.some((l) => l.transportationServiceId))
-    return 'La fecha y hora de cita son obligatorias cuando hay flete.'
-  for (const [i, c] of form.containers.entries()) {
-    const error = containerError(c)
-    if (error) return `Contenedor ${i + 1}: ${error}`
+  return form.operationType ? null : 'Elige el tipo de operación.'
+}
+
+function containersError(form: FormState): string | null {
+  if (form.containers.length === 0) return 'Agrega al menos un contenedor.'
+  for (const [i, group] of form.groups.entries()) {
+    const rows = form.containers.filter((c) => c.groupKey === group.key)
+    for (const [j, c] of rows.entries()) {
+      const error = containerError(c)
+      if (error) return `Grupo ${i + 1}, contenedor ${j + 1}: ${error}`
+    }
   }
+  return null
+}
+
+function formError(form: FormState): string | null {
+  const basic = headerError(form) ?? containersError(form)
+  if (basic) return basic
+  if (!form.appointmentDate && form.lines.some((l) => l.transportationServiceId))
+    return 'La fecha y hora de cita son obligatorias cuando hay flete (paso 1).'
   for (const [i, l] of form.lines.entries()) {
     const error = lineError(l)
     if (error) return `Servicio ${i + 1}: ${error}`
@@ -204,9 +220,11 @@ function EditorLoader({ id, lookups, ctx }: { id: number | null; lookups: Record
 
   const draft = request === null || request.status === STATUS.Draft
   const step = request && draft ? Number(params.get('paso')) : 1
+  // Un F5 en una solicitud nueva pierde lo capturado: siempre empieza en el primer paso.
+  const initialSection = step === 2 || step === 3 ? step : 1
   const goTo = (next: number) => setParams({ paso: String(next) }, { replace: true })
 
-  if (request && (step === 2 || step === 3))
+  if (request && (step === 4 || step === 5))
     return (
       <DraftSteps
         request={request}
@@ -223,14 +241,15 @@ function EditorLoader({ id, lookups, ctx }: { id: number | null; lookups: Record
     <>
       {/* La clave vuelve a llenar el formulario cuando se agrega un servicio. */}
       <EditorForm
-        key={`${request?.status}-${request?.lines.length}`}
+        key={`${request?.status}-${request?.lines.length}-${request?.containers.map((c) => c.number).join()}`}
+        initialSection={initialSection}
         request={request}
         lookups={lookups}
         ctx={ctx}
         onSaved={(saved) => {
-          if (!request) return navigate(`/comercial/solicitudes/${saved.id}?paso=2`, { replace: true })
+          if (!request) return navigate(`/comercial/solicitudes/${saved.id}?paso=4`, { replace: true })
           setRequest(saved)
-          goTo(2)
+          goTo(4)
         }}
       />
       {request && !draft && (
@@ -267,11 +286,13 @@ function EditorForm({
   request,
   lookups,
   ctx,
+  initialSection,
   onSaved,
 }: {
   request: CommercialRequest | null
   lookups: Record<string, Row[]>
   ctx: LabelContext
+  initialSection: number
   onSaved: (saved: CommercialRequest) => void
 }) {
   const api = useApi()
@@ -281,13 +302,14 @@ function EditorForm({
 
   const [form, setForm] = useState(() => initialForm(request))
   const [saving, setSaving] = useState(false)
+  const [section, setSection] = useState(initialSection)
   const [error, setError] = useState<string | null>(null)
   const update = (patch: Partial<FormState>) => {
     setForm((f) => ({ ...f, ...patch }))
     setError(null)
   }
 
-  const prices = usePrices(form, request?.id ?? null, !readOnly)
+  const prices = usePrices(form, request?.id ?? null, !readOnly && form.containers.length > 0)
   // Enviada: se muestra el precio pactado que quedó guardado.
   const priced = form.lines.map((_, i) => (readOnly ? request.lines[i] : (prices?.lines?.[i] ?? null)))
   // Las solicitudes anteriores al tarifario tienen precio pero no tarifa.
@@ -308,10 +330,25 @@ function EditorForm({
   const forClient = (rows: Row[], current: string) =>
     rows.filter((r) => String(r.clientId) === form.clientId && (r.isActive !== false || String(r.id) === current))
 
-  const removeContainer = (key: string) =>
+  const removeContainers = (keys: string[]) =>
     update({
-      containers: form.containers.filter((c) => c.key !== key),
-      lines: form.lines.map((l) => ({ ...l, containerKeys: l.containerKeys?.filter((k) => k !== key) ?? null })),
+      containers: form.containers.filter((c) => !keys.includes(c.key)),
+      lines: form.lines.map((l) => ({ ...l, containerKeys: l.containerKeys?.filter((k) => !keys.includes(k)) ?? null })),
+    })
+
+  const changeGroup = (group: GroupForm, patch: Partial<GroupForm>) => {
+    const next = { ...group, ...patch }
+    update({
+      groups: form.groups.map((g) => (g.key === group.key ? next : g)),
+      containers: applyGroup(form.containers, next),
+    })
+  }
+
+  const setWeight = (group: GroupForm, key: string, weightKg: string) =>
+    update({
+      containers: form.containers.map((c) =>
+        c.key === key ? { ...c, weightKg, weightEdited: weightKg !== group.weightKg } : c,
+      ),
     })
 
   const persist = async (): Promise<CommercialRequest | null> => {
@@ -354,12 +391,29 @@ function EditorForm({
     navigate(`/tarifas/nueva?${query}`)
   }
 
+  /** Avanza de sección; el borrador se guarda al terminar Servicios (la API pide contenedores y servicios juntos). */
+  const next = () => {
+    if (section === 3)
+      return void persist().then((saved) => {
+        if (saved) onSaved(saved)
+      })
+    const found = section === 1 ? headerError(form) : containersError(form)
+    setError(found)
+    if (!found) setSection(section + 1)
+  }
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    void persist().then((saved) => {
-      if (saved) onSaved(saved)
-    })
+    if (!readOnly) next()
   }
+
+  const goBack = (to: number) => {
+    setError(null)
+    setSection(to)
+  }
+
+  const shows = (step: number) => readOnly || section === step
+  const taken = new Set(form.containers.filter((c) => !c.isLooseCargo && c.number).map((c) => c.number))
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -376,7 +430,7 @@ function EditorForm({
         </Link>
       </header>
 
-      {!readOnly && <Steps current={1} />}
+      {!readOnly && <Steps current={section} max={section} onSelect={goBack} />}
 
       {readOnly && (
         <p role="status" className="rounded-full bg-tint-blue px-5 py-3 text-sm font-bold text-primary-dark">
@@ -389,7 +443,8 @@ function EditorForm({
         </p>
       )}
 
-      <fieldset disabled={readOnly || saving} className="contents">
+      {shows(1) && (
+        <fieldset disabled={readOnly || saving} className="contents">
         <section className={`${card} animate-rise`}>
           <h2 className={`${cardTitle} mb-5`}>Datos generales</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -465,59 +520,66 @@ function EditorForm({
           </div>
         </section>
 
-        <section className={`${card} animate-rise`}>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className={cardTitle}>Contenedores</h2>
-            <button type="button" onClick={() => update({ containers: [...form.containers, newContainer()] })} className={btnGhost}>
-              <Icon name="plus" />
-              Agregar contenedor
-            </button>
-          </div>
-          {!readOnly && (
-            <ContainerBatch
-              containers={form.containers}
-              defaultTypeId={String(
-                lookups['servicios-transporte'].find((s) =>
-                  form.lines.some((l) => l.transportationServiceId === String(s.id)),
-                )?.containerTypeId ?? '',
-              )}
-              onChange={(containers) => {
-                const keys = new Set(containers.map((c) => c.key))
-                update({
-                  containers,
-                  lines: form.lines.map((l) => ({ ...l, containerKeys: l.containerKeys?.filter((k) => keys.has(k)) ?? null })),
-                })
-              }}
-            />
-          )}
-          <ul className="flex flex-col gap-4">
-            {form.containers.map((container, index) => (
-              <li key={container.key} className="rounded-block border border-line p-4">
-                <ContainerFields
-                  container={container}
-                  lookups={lookups}
-                  ctx={ctx}
-                  onChange={(patch) =>
-                    update({ containers: form.containers.map((c) => (c.key === container.key ? { ...c, ...patch } : c)) })
-                  }
-                />
-                {form.containers.length > 1 && (
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => removeContainer(container.key)}
-                      aria-label={`Quitar contenedor ${index + 1}`}
-                      className={removeButton}
-                    >
-                      <Icon name="trash" />
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+        </fieldset>
+      )}
 
+      {shows(2) && (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <fieldset disabled={saving} className="flex min-w-0 flex-col gap-4">
+            {form.groups.map((group, index) => (
+              <ContainerGroup
+                key={group.key}
+                index={index}
+                group={group}
+                rows={form.containers.filter((c) => c.groupKey === group.key)}
+                containerTypes={lookups['tipos-contenedor']}
+                cargoTypes={lookups['tipos-carga']}
+                taken={taken}
+                total={form.containers.length}
+                readOnly={readOnly}
+                onGroup={(patch) => changeGroup(group, patch)}
+                onAdd={(rows) => update({ containers: [...form.containers, ...rows] })}
+                onWeight={(key, weight) => setWeight(group, key, weight)}
+                onRemove={removeContainers}
+                onRemoveGroup={
+                  form.groups.length > 1
+                    ? () => {
+                        const keys = form.containers.filter((c) => c.groupKey === group.key).map((c) => c.key)
+                        update({
+                          groups: form.groups.filter((g) => g.key !== group.key),
+                          containers: form.containers.filter((c) => !keys.includes(c.key)),
+                          lines: form.lines.map((l) => ({
+                            ...l,
+                            containerKeys: l.containerKeys?.filter((k) => !keys.includes(k)) ?? null,
+                          })),
+                        })
+                      }
+                    : undefined
+                }
+              />
+            ))}
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => update({ groups: [...form.groups, newGroup()] })}
+                className="min-h-11 self-start rounded-full border-2 border-dashed border-line px-5 font-extrabold text-primary transition hover:-translate-y-px hover:border-primary"
+              >
+                + Agregar otro grupo
+              </button>
+            )}
+          </fieldset>
+          <ContainerSummary
+            rows={form.containers}
+            containerTypes={lookups['tipos-contenedor']}
+            readOnly={readOnly}
+            onContinue={next}
+          />
+        </div>
+      )}
+
+      {shows(3) && (
+        <>
+          <fieldset disabled={readOnly || saving} className="contents">
         <section className={`${card} animate-rise`}>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className={cardTitle}>Servicios</h2>
@@ -580,13 +642,11 @@ function EditorForm({
             })}
           </ul>
         </section>
-      </fieldset>
+          </fieldset>
 
       <section className={`${card} animate-rise`}>
         <h2 className={`${cardTitle} mb-4`}>Resumen</h2>
-        <p className="mb-3 text-sm text-muted">
-          {form.containers.length} contenedor(es): {form.containers.map((c) => containerLabel(c.isLooseCargo ? null : c.number || '—')).join(', ')}
-        </p>
+        <p className="mb-3 text-sm text-muted">{form.containers.length} contenedor(es).</p>
         {totals.size === 0 ? (
           <p className="text-muted">Elige cliente y servicios para ver los totales.</p>
         ) : (
@@ -609,6 +669,9 @@ function EditorForm({
         )}
       </section>
 
+        </>
+      )}
+
       {(error ?? prices?.error) && (
         <p role="alert" className="rounded-block bg-danger-tint px-5 py-3 text-sm font-bold text-danger-ink">
           {error ?? prices?.error}
@@ -620,9 +683,16 @@ function EditorForm({
           <Link to="/comercial/solicitudes" className={btnGhost}>
             Cancelar
           </Link>
-          <button type="submit" disabled={saving} className={btnPrimary}>
-            {saving ? 'Guardando…' : 'Siguiente'}
-          </button>
+          {section > 1 && (
+            <button type="button" onClick={() => goBack(section - 1)} className={btnGhost}>
+              Anterior
+            </button>
+          )}
+          {section !== 2 && (
+            <button type="submit" disabled={saving} className={btnPrimary}>
+              {saving ? 'Guardando…' : 'Siguiente'}
+            </button>
+          )}
         </div>
       )}
     </form>

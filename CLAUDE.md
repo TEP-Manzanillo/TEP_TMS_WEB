@@ -32,7 +32,7 @@ Consume la API `TMS_API` (repo hermano en `../TMS_API`, .NET). Este repo solo es
 - `npm run lint` — ESLint (flat config en `eslint.config.js`).
 - `npm run preview` — sirve el build.
 
-No hay test runner configurado.
+- `npm test` — pruebas de funciones puras (`src/**/*.test.ts`) con `node --test`.
 
 ## Estructura
 

@@ -10,7 +10,7 @@ import type { CommercialRequest } from '../../services/requests'
 import { DOCUMENT_KINDS, REQUIRED_CLIENT_DOCUMENTS } from '../../services/requestExtras'
 import type { RequestDocument } from '../../services/requestExtras'
 
-/** Pasos 2 (documentos) y 3 (enviar) de un borrador ya guardado. La API valida lo mismo al enviar. */
+/** Pasos 4 (documentos) y 5 (enviar) de un borrador ya guardado. La API valida lo mismo al enviar. */
 export default function DraftSteps({
   request,
   step,
@@ -19,7 +19,7 @@ export default function DraftSteps({
   onSent,
 }: {
   request: CommercialRequest
-  step: 2 | 3
+  step: 4 | 5
   ctx: LabelContext
   onStep: (step: number) => void
   onSent: () => void
@@ -70,7 +70,7 @@ export default function DraftSteps({
         <p className="text-muted">{ctx.label('clientes', request.clientId)}</p>
       </header>
 
-      <Steps current={step} onSelect={onStep} />
+      <Steps current={step} max={5} onSelect={onStep} />
 
       {error && (
         <p role="alert" className="rounded-block bg-danger-tint px-5 py-3 text-sm font-bold text-danger-ink">
@@ -80,7 +80,7 @@ export default function DraftSteps({
 
       {!documents ? (
         !error && <p className={`${card} text-center font-semibold text-muted`}>Cargando documentos…</p>
-      ) : step === 2 ? (
+      ) : step === 4 ? (
         <DocumentsSection
           requestId={request.id}
           documents={documents}
@@ -126,8 +126,8 @@ export default function DraftSteps({
         <button type="button" onClick={() => onStep(step - 1)} className={btnGhost}>
           Anterior
         </button>
-        {step === 2 ? (
-          <button type="button" onClick={() => onStep(3)} className={btnPrimary}>
+        {step === 4 ? (
+          <button type="button" onClick={() => onStep(5)} className={btnPrimary}>
             Siguiente
           </button>
         ) : (

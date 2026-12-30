@@ -65,6 +65,7 @@ export interface LineContainer {
   id: number
   containerId: number
   number: string | null
+  isLooseCargo: boolean
 }
 
 export interface RequestLine {
@@ -138,7 +139,8 @@ export function serviceLabel(
   return names.join(' + ')
 }
 
-export const containerLabel = (number: string | null) => number ?? 'Carga suelta'
+export const containerLabel = (c: { number: string | null; isLooseCargo: boolean }) =>
+  c.number ?? (c.isLooseCargo ? 'Carga suelta' : 'Sin número')
 
 /** La cita es hora local: se muestra tal cual, sin convertir zonas. */
 export const formatAppointment = (iso: string | null) =>

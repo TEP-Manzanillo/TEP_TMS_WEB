@@ -222,7 +222,7 @@ function Summary({ request, ctx }: { request: OpsRequest; ctx: LabelContext }) {
               <tr key={line.id} className="border-t border-line">
                 <td className="max-w-64 px-3 py-2">{serviceLabel(line, ctx)}</td>
                 <td className="px-3 py-2">{line.quantity}</td>
-                <td className="max-w-72 px-3 py-2">{line.containers.map((c) => containerLabel(c.number)).join(', ') || '—'}</td>
+                <td className="max-w-72 px-3 py-2">{line.containers.map((c) => containerLabel(c)).join(', ') || '—'}</td>
                 <td className="px-3 py-2">{money(line.unitCost, line.currency)}</td>
               </tr>
             ))}
@@ -464,7 +464,7 @@ function TripsSection({ data, ctx, busy, act }: { data: WorkspaceData; ctx: Labe
     .flatMap((l) =>
       l.containers.map((c) => ({
         id: c.id,
-        label: `${containerLabel(c.number)} · ${ctx.label('servicios-transporte', l.transportationServiceId)}`,
+        label: `${containerLabel(c)} · ${ctx.label('servicios-transporte', l.transportationServiceId)}`,
       })),
     )
     .filter((c) => !used.has(c.id))
@@ -503,7 +503,7 @@ function TripsSection({ data, ctx, busy, act }: { data: WorkspaceData; ctx: Labe
                 </div>
                 <p className="mt-2 text-sm">
                   <span className="font-bold text-muted">Contenedores: </span>
-                  {[...new Set(trip.containers.map((c) => containerLabel(c.number)))].join(', ')}
+                  {[...new Set(trip.containers.map((c) => containerLabel(c)))].join(', ')}
                 </p>
                 <p className="text-sm text-muted">
                   Inicio: {formatDateTime(trip.startedDate)} · Fin: {formatDateTime(trip.endedDate)}

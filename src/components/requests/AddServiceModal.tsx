@@ -36,7 +36,7 @@ export default function AddServiceModal({
   const [busy, setBusy] = useState(false)
 
   const choices = [
-    ...containers.map((c) => ({ key: String(c.id), label: containerLabel(c.number) })),
+    ...containers.map((c) => ({ key: String(c.id), label: containerLabel(c) })),
     ...added.map((c, i) => ({ key: c.key, label: c.number || `Nuevo ${i + 1}` })),
   ]
 

@@ -35,6 +35,16 @@
 
   --animate-rise: rise 0.55s ease both;
   --animate-live: live 1.8s ease-in-out infinite;
+  --animate-pop: pop 0.25s ease both;
+
+  @keyframes pop {
+    from {
+      transform: scale(0.6);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
 
   @keyframes rise {
     from {
