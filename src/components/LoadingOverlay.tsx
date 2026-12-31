@@ -23,12 +23,10 @@ export default function LoadingOverlay() {
       ref={ref}
       popover="manual"
       role="status"
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none items-center justify-center border-0 bg-ink/20 p-0 open:flex"
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none flex-col items-center justify-center gap-4 border-0 bg-transparent p-0 text-xl font-extrabold text-ink open:flex"
     >
-      <div className="flex items-center gap-3 rounded-full bg-surface px-6 py-4 font-bold text-ink">
-        <span aria-hidden="true" className="size-6 animate-spin rounded-full border-4 border-line border-t-primary motion-reduce:animate-none" />
-        Cargando…
-      </div>
+      <span aria-hidden="true" className="size-20 animate-spin rounded-full border-8 border-line border-t-primary motion-reduce:animate-none" />
+      Cargando…
     </div>
   )
 }

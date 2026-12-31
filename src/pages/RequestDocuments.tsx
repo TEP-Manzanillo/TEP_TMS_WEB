@@ -59,7 +59,7 @@ export default function RequestDocuments() {
             path={`/solicitudes/${requestId}/documentos`}
             documents={data.documents}
             kinds={REQUEST_DOCUMENTS}
-            canUpload={hasRole(roles, 'Operaciones') && data.status !== STATUS.Rejected && data.status !== STATUS.Cancelled}
+            canUpload={operations && hasRole(roles, 'Operaciones') && data.status !== STATUS.Rejected && data.status !== STATUS.Cancelled}
             onChanged={() => setVersion((v) => v + 1)}
           />
           {!operations && <ClientDocuments clientId={data.clientId} />}
