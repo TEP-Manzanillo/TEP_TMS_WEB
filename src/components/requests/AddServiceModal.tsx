@@ -16,14 +16,14 @@ export default function AddServiceModal({
   requestId,
   status,
   containers,
-  hasFreight,
+  freightIds,
   onClose,
   onAdded,
 }: {
   requestId: number
   status: number
   containers: RequestContainer[]
-  hasFreight: boolean
+  freightIds: number[]
   onClose: () => void
   onAdded: () => void
 }) {
@@ -80,7 +80,7 @@ export default function AddServiceModal({
             <>
               <ServiceLineFields
                 line={line}
-                freightTaken={hasFreight}
+                otherFreights={freightIds}
                 containers={choices}
                 lookups={lookups}
                 ctx={ctx}

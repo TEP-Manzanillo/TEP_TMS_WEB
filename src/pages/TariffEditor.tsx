@@ -183,11 +183,9 @@ function Form({
   const calc = calculation?.data
   const margin = form.marginPercent ?? text(calc?.marginPercent)
 
-  // El flete ya define su tipo de contenedor.
-  const freight = lookups['servicios-transporte'].find((s) => s.id === Number(form.transportationServiceId))
-  const containers = lookups['tipos-contenedor'].filter((c) =>
-    freight ? c.id === freight.containerTypeId : c.isActive !== false,
-  )
+  // El precio del flete depende solo de la ruta: sin tipo de contenedor ni rango de peso.
+  const isFreight = form.transportationServiceId !== ''
+  const containers = lookups['tipos-contenedor'].filter((c) => c.isActive !== false)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -196,7 +194,7 @@ function Form({
     if (!form.startDate) return setError('Captura el inicio de vigencia.')
     if (form.endDate && form.endDate < form.startDate)
       return setError('El fin de vigencia no puede ser anterior al inicio.')
-    if (form.weightFrom && form.weightTo && Number(form.weightTo) < Number(form.weightFrom))
+    if (!isFreight && form.weightFrom && form.weightTo && Number(form.weightTo) < Number(form.weightFrom))
       return setError('El peso final no puede ser menor al inicial.')
     if (!calc) return setError(calculation?.error ?? 'Espera a que se calcule el precio.')
 
@@ -211,10 +209,10 @@ function Form({
       clientId: Number(form.clientId),
       transportationServiceId: num(form.transportationServiceId),
       commercialServiceId: num(form.commercialServiceId),
-      containerTypeId: num(form.containerTypeId),
+      containerTypeId: isFreight ? null : num(form.containerTypeId),
       operationType: num(form.operationType),
-      weightFrom: num(form.weightFrom),
-      weightTo: num(form.weightTo),
+      weightFrom: isFreight ? null : num(form.weightFrom),
+      weightTo: isFreight ? null : num(form.weightTo),
       currency: calc.currency,
     }
 
@@ -277,8 +275,7 @@ function Form({
             <select
               value={form.transportationServiceId}
               disabled={locked}
-              // El contenedor elegido puede no corresponder a la nueva ruta.
-              onChange={(e) => update({ transportationServiceId: e.target.value, containerTypeId: '' })}
+              onChange={(e) => update({ transportationServiceId: e.target.value })}
               className={input}
             >
               <option value="">Sin flete</option>
@@ -304,7 +301,7 @@ function Form({
               ))}
             </select>
           </Field>
-          <Field label="Tipo de contenedor">
+          {!isFreight && <Field label="Tipo de contenedor">
             <select
               value={form.containerTypeId}
               disabled={locked}
@@ -318,7 +315,7 @@ function Form({
                 </option>
               ))}
             </select>
-          </Field>
+          </Field>}
           <Field label="Tipo de operación">
             <select
               value={form.operationType}
@@ -334,14 +331,14 @@ function Form({
               ))}
             </select>
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          {!isFreight && <div className="grid grid-cols-2 gap-3">
             <Field label="Peso desde (kg)">
               <input type="number" min={0} value={form.weightFrom} disabled={locked} onChange={(e) => update({ weightFrom: e.target.value })} className={input} />
             </Field>
             <Field label="Peso hasta (kg)">
               <input type="number" min={0} value={form.weightTo} disabled={locked} onChange={(e) => update({ weightTo: e.target.value })} className={input} />
             </Field>
-          </div>
+          </div>}
         </div>
       </section>
 

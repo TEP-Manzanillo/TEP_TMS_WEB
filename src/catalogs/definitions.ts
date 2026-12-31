@@ -153,15 +153,15 @@ export const CATALOGS: CatalogDef[] = [
     fields: [
       ref('originId', 'Origen', { ref: 'lugares', required: true }),
       ref('destinationId', 'Destino', { ref: 'lugares', required: true }),
-      ref('containerTypeId', 'Tipo de contenedor', { ref: 'tipos-contenedor', required: true }),
+      bool('isOverweight', 'Sobrepeso (más de 24,000 kg)'),
       number('km', 'Kilómetros', { min: 0, max: 99999999.99, decimals: 2 }),
       number('referenceCost', 'Costo de referencia', { min: 0, decimals: 2, currencyKey: 'currency' }),
       choice('currency', 'Moneda', { required: true, options: CURRENCIES, defaultValue: '1' }),
     ],
-    columns: ['originId', 'destinationId', 'containerTypeId', 'km', 'referenceCost'],
-    filters: [{ key: 'originId' }, { key: 'destinationId' }, { key: 'containerTypeId' }, { key: 'currency' }],
+    columns: ['originId', 'destinationId', 'isOverweight', 'km', 'referenceCost'],
+    filters: [{ key: 'originId' }, { key: 'destinationId' }, { key: 'isOverweight' }, { key: 'currency' }],
     display: (r, ctx) =>
-      `${ctx.label('lugares', r.originId)} → ${ctx.label('lugares', r.destinationId)} · ${ctx.label('tipos-contenedor', r.containerTypeId)}`,
+      `${ctx.label('lugares', r.originId)} → ${ctx.label('lugares', r.destinationId)} · ${r.isOverweight ? 'Sobrepeso' : 'Hasta 24,000 kg'}`,
     validate: (f) =>
       f.originId && f.originId === f.destinationId
         ? { destinationId: 'El origen y el destino deben ser distintos.' }

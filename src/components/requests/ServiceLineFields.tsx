@@ -11,15 +11,15 @@ export default function ServiceLineFields({
   containers,
   lookups,
   ctx,
-  freightTaken,
+  otherFreights = [],
   onChange,
 }: {
   line: LineForm
   containers: { key: string; label: string }[]
   lookups: Record<string, Row[]>
   ctx: LabelContext
-  /** Otro servicio ya lleva el flete: la solicitud solo admite uno. */
-  freightTaken?: boolean
+  /** Fletes de los demás servicios: solo se admite uno normal y uno de sobrepeso de la misma ruta. */
+  otherFreights?: (string | number)[]
   onChange: (patch: Partial<LineForm>) => void
 }) {
   const selected = line.containerKeys ?? containers.map((c) => c.key)
@@ -28,16 +28,30 @@ export default function ServiceLineFields({
     onChange({ containerKeys: containers.every((c) => next.includes(c.key)) ? null : next })
   }
 
+  const routes = lookups['servicios-transporte']
+  const others = routes.filter((s) => otherFreights.map(Number).includes(Number(s.id)))
+  const freights = serviceOptions('transport', lookups, ctx).filter((option) => {
+    const route = routes.find((s) => String(s.id) === option.value)!
+    return (
+      option.value === line.transportationServiceId ||
+      others.every(
+        (o) => o.originId === route.originId && o.destinationId === route.destinationId && o.isOverweight !== route.isOverweight,
+      )
+    )
+  })
+  const kinds =
+    others.length > 0 && freights.length === 0 ? (['commercial'] as const) : (['transport', 'commercial'] as const)
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {(freightTaken ? (['commercial'] as const) : (['transport', 'commercial'] as const)).map((kind) => {
+      {kinds.map((kind) => {
         const field = kind === 'transport' ? 'transportationServiceId' : 'commercialServiceId'
         return (
           <label key={kind} className="block">
             <span className={fieldLabel}>{kind === 'transport' ? 'Flete' : 'Servicio comercial'}</span>
             <select value={line[field]} onChange={(e) => onChange({ [field]: e.target.value })} className={input}>
               <option value="">{kind === 'transport' ? 'Sin flete' : 'Sin servicio comercial'}</option>
-              {serviceOptions(kind, lookups, ctx).map((o) => (
+              {(kind === 'transport' ? freights : serviceOptions(kind, lookups, ctx)).map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>

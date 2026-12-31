@@ -28,14 +28,14 @@ export default function RequestExtras({
   status,
   currency,
   containers,
-  hasFreight,
+  freightIds,
   onChanged,
 }: {
   requestId: number
   status: number
   currency: number
   containers: RequestContainer[]
-  hasFreight: boolean
+  freightIds: number[]
   /** La solicitud cambió (servicio agregado o cierre): la pantalla debe recargarla. */
   onChanged: () => void
 }) {
@@ -91,9 +91,10 @@ export default function RequestExtras({
     }
   }
 
-  const canAddService = status !== STATUS.Draft && !FINISHED.includes(status)
+  // Operaciones no agrega servicios, solo cargos adicionales.
+  const canAddService = hasRole(roles, 'Comercial') && status !== STATUS.Draft && !FINISHED.includes(status)
   // Sin flete no hay viajes que la dejen Entregada: se finaliza desde Proveedor asignado.
-  const canFinish = isOperations && (status === STATUS.Delivered || (status === STATUS.Assigned && !hasFreight))
+  const canFinish = isOperations && (status === STATUS.Delivered || (status === STATUS.Assigned && freightIds.length === 0))
   const hasPod = data?.documents.some((d) => d.type === POD_DOCUMENT) ?? false
 
   return (
@@ -167,7 +168,7 @@ export default function RequestExtras({
 
       {modal === 'service' && (
         <AddServiceModal
-          containers={containers} hasFreight={hasFreight} requestId={requestId} status={status} onClose={() => setModal(null)} onAdded={changed} />
+          containers={containers} freightIds={freightIds} requestId={requestId} status={status} onClose={() => setModal(null)} onAdded={changed} />
       )}
       {modal === 'finish' && (
         <Modal title="Finalizar orden" onClose={() => setModal(null)}>

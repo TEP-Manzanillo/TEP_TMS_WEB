@@ -258,7 +258,7 @@ function EditorLoader({ id, lookups, ctx }: { id: number | null; lookups: Record
           status={request.status}
           currency={request.totals[0]?.currency ?? 1}
           containers={request.containers}
-          hasFreight={request.lines.some((l) => l.transportationServiceId !== null)}
+          freightIds={request.lines.flatMap((l) => l.transportationServiceId ?? [])}
           onChanged={() => setVersion((v) => v + 1)}
         />
       )}
@@ -595,9 +595,7 @@ function EditorForm({
                 <li key={line.key} className="rounded-block border border-line p-4">
                   <ServiceLineFields
                     line={line}
-                    freightTaken={
-                      !line.transportationServiceId && form.lines.some((l) => l.key !== line.key && l.transportationServiceId)
-                    }
+                    otherFreights={form.lines.filter((l) => l.key !== line.key && l.transportationServiceId).map((l) => l.transportationServiceId)}
                     containers={choices}
                     lookups={lookups}
                     ctx={ctx}

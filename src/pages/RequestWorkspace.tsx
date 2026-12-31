@@ -9,6 +9,7 @@ import { errorMessage, useApi } from '../services/api'
 import {
   STATUS,
   STATUS_LABEL,
+  CURRENCIES,
   STATUS_TONE,
   containerLabel,
   folio,
@@ -177,7 +178,7 @@ function Workspace({ data, ctx, onReload }: { data: WorkspaceData; ctx: LabelCon
 
       {SHOW_TRIPS.includes(request.status) && <TripsSection data={data} ctx={ctx} busy={busy} act={act} />}
 
-      <RequestExtras requestId={request.id} status={request.status} currency={request.budgets[0]?.currency ?? 1} containers={request.containers} hasFreight={request.lines.some((l) => l.transportationServiceId !== null)} onChanged={onReload} />
+      <RequestExtras requestId={request.id} status={request.status} currency={request.budgets[0]?.currency ?? 1} containers={request.containers} freightIds={request.lines.flatMap((l) => l.transportationServiceId ?? [])} onChanged={onReload} />
 
       {awarding && (
         <ReasonModal
@@ -260,7 +261,13 @@ function QuotesSection({
   const { request, quotes, trips, suppliers } = data
   const sourcing = request.status === STATUS.Sourcing
   const [supplierId, setSupplierId] = useState('')
-  const [currency, setCurrency] = useState(String(request.budgets[0]?.currency ?? 1))
+  const [chosenCurrency, setCurrency] = useState(String(request.budgets[0]?.currency ?? 1))
+  // Se cotiza en la moneda que cobra el proveedor; si no es la de la solicitud, la API convierte.
+  const supplier = suppliers.find((s) => String(s.id) === supplierId)
+  const currencies = CURRENCIES.filter((c) => !supplier || (c.value === 2 ? supplier.chargesInUsd : supplier.chargesInMxn))
+  const currency = currencies.some((c) => String(c.value) === chosenCurrency)
+    ? chosenCurrency
+    : String(currencies[0]?.value ?? chosenCurrency)
   const [amount, setAmount] = useState('')
   const [notes, setNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -330,6 +337,9 @@ function QuotesSection({
                   <td className={`px-3 py-2 font-bold ${q.differenceAmount > 0 ? 'text-danger-ink' : 'text-ok-ink'}`}>
                     {q.differenceAmount > 0 ? '+' : ''}
                     {money(q.differenceAmount, q.currency)} ({q.differencePercent}%)
+                    {q.exchangeRate !== null && (
+                      <span className="block font-normal text-muted">T.C. {q.exchangeRate.toFixed(4)}</span>
+                    )}
                   </td>
                   <td className="px-3 py-2">
                     {stars(q.qualityAverage)}
@@ -390,20 +400,18 @@ function QuotesSection({
             <label htmlFor="quote-amount" className={fieldLabel}>
               Monto total <span className="text-danger">*</span>
             </label>
-            {request.budgets.length > 1 && (
-              <select
+            <select
                 aria-label="Moneda de la cotización"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
                 className={`${fieldBase} mb-2 min-h-11 rounded-full`}
               >
-                {request.budgets.map((b) => (
-                  <option key={b.currency} value={b.currency}>
-                    {b.currency === 2 ? 'USD' : 'MXN'}
+                {currencies.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
                   </option>
                 ))}
               </select>
-            )}
             <input
               id="quote-amount"
               type="number"

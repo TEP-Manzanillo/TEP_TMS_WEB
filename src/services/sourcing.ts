@@ -8,6 +8,8 @@ export interface Quote {
   currency: number
   notes: string | null
   isSelected: boolean
+  /** MXN por USD; null si el presupuesto no se convirtió. */
+  exchangeRate: number | null
   overBudgetReason: string | null
   differenceAmount: number
   differencePercent: number
