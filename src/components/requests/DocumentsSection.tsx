@@ -5,7 +5,15 @@ import Icon from '../Icon'
 import { btnAccent, btnGhost, card, cardTitle, fieldBase, fieldLabel } from '../ui'
 import { errorMessage, useApi } from '../../services/api'
 import { formatDateTime } from '../../services/requests'
-import { DOCUMENT_KINDS, DESCRIBED_DOCUMENTS, MULTI_FILE_DOCUMENTS } from '../../services/requestExtras'
+import {
+  CLIENT_DOCUMENTS,
+  DOCUMENT_KINDS,
+  DESCRIBED_DOCUMENTS,
+  MULTI_FILE_DOCUMENTS,
+  OTHER_DOCUMENT,
+  POD_DOCUMENT,
+  REQUIRED_CLIENT_DOCUMENTS,
+} from '../../services/requestExtras'
 import type { RequestDocument } from '../../services/requestExtras'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.xml'
@@ -75,6 +83,8 @@ export default function DocumentsSection({
 
       {children}
 
+      {canUpload && <Checklist documents={shown} kinds={kinds} />}
+
       {canUpload && (
         <UploadForm path={path} documents={shown} kinds={kinds} onUploaded={onChanged} />
       )}
@@ -133,6 +143,29 @@ export default function DocumentsSection({
         </div>
       )}
     </section>
+  )
+}
+
+/** Qué documentos de esta sección ya están y cuáles no. */
+function Checklist({ documents, kinds }: { documents: RequestDocument[]; kinds: number[] }) {
+  const note = (type: number) => {
+    if (type === POD_DOCUMENT) return ' · obligatorio para finalizar'
+    if (REQUIRED_CLIENT_DOCUMENTS.includes(type)) return ' · obligatorio'
+    return CLIENT_DOCUMENTS.includes(type) ? ' · persona moral' : ''
+  }
+
+  return (
+    <ul className="mb-6 grid gap-2 rounded-block bg-surface-2 p-4 text-sm sm:grid-cols-2">
+      {DOCUMENT_KINDS.filter((k) => kinds.includes(k.value) && k.value !== OTHER_DOCUMENT).map((k) => {
+        const done = documents.some((d) => d.type === k.value)
+        return (
+          <li key={k.value} className={done ? 'font-bold text-ok-ink' : ''}>
+            {done ? '✓' : '○'} {k.label}
+            {!done && <span className="text-muted">{note(k.value)}</span>}
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

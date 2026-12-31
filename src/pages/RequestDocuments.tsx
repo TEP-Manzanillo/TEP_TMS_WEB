@@ -62,7 +62,7 @@ export default function RequestDocuments() {
             canUpload={hasRole(roles, 'Operaciones') && data.status !== STATUS.Rejected && data.status !== STATUS.Cancelled}
             onChanged={() => setVersion((v) => v + 1)}
           />
-          <ClientDocuments clientId={data.clientId} />
+          {!operations && <ClientDocuments clientId={data.clientId} />}
         </>
       ) : (
         !error && <p className={`${card} text-center font-semibold text-muted`}>Cargando documentos…</p>
