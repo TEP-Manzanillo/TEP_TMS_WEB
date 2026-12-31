@@ -28,6 +28,7 @@ const LEAD_ITEMS: Record<string, NavItem[]> = {
     { to: '/tarifas', label: 'Tarifas', icon: 'tag' },
   ],
   Operaciones: [{ to: '/operaciones/solicitudes', label: 'Solicitudes recibidas', icon: 'inbox' }],
+  Finanzas: [{ to: '/finanzas/solicitudes', label: 'Por facturar', icon: 'inbox' }],
 }
 
 // Páginas que no son catálogos y van al final de su área.

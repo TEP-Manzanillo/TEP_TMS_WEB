@@ -30,6 +30,7 @@ export function canOpen(roles: string[], path: string): boolean {
   const [, section, key] = path.split('/')
   if (section === 'comercial' || section === 'tarifas') return hasRole(roles, 'Comercial')
   if (section === 'operaciones') return hasRole(roles, 'Operaciones')
+  if (section === 'finanzas') return hasRole(roles, 'Finanzas')
   if (section === 'configuracion') return hasRole(roles, ADMIN)
   if (section === 'catalogos') {
     const group = getCatalog(key)?.group

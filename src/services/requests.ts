@@ -121,6 +121,35 @@ export interface OpsRequest extends RequestHeader {
   budgets: { currency: number; amount: number }[]
 }
 
+/** Solicitud cerrada como la ve Finanzas: precio de venta, sin costo ni margen. */
+export interface FinanceRequest {
+  id: number
+  clientName: string | null
+  legalName: string | null
+  rfc: string | null
+  contact: string | null
+  operationType: number
+  appointmentDate: string | null
+  deliveryAddress: string | null
+  booking: string | null
+  billOfLading: string | null
+  customsDeclaration: string | null
+  notes: string | null
+  requestedBy: string | null
+  containers: { id: number; number: string | null; type: string | null; isLooseCargo: boolean; weightKg: number | null }[]
+  lines: {
+    id: number
+    service: string
+    quantity: number
+    unitPrice: number
+    currency: number
+    lineTotal: number
+    containers: LineContainer[]
+  }[]
+  /** A facturar por moneda: servicios más cargos adicionales. */
+  totals: { currency: number; amount: number }[]
+}
+
 export const folio = (id: number) => `SOL-${String(id).padStart(4, '0')}`
 
 export function money(value: number, currency: number): string {

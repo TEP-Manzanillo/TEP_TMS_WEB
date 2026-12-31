@@ -8,6 +8,8 @@ import RequireRole from './auth/RequireRole'
 import Catalog from './pages/Catalog'
 import CatalogDetail from './pages/CatalogDetail'
 import Dashboard from './pages/Dashboard'
+import FinanceRequest from './pages/FinanceRequest'
+import FinanceRequests from './pages/FinanceRequests'
 import CommercialRequests from './pages/CommercialRequests'
 import RequestDocuments from './pages/RequestDocuments'
 import RequestEditor from './pages/RequestEditor'
@@ -66,6 +68,8 @@ function App() {
           <Route path="/operaciones/solicitudes" element={<Requests />} />
           <Route path="/operaciones/solicitudes/:id/documentos" element={<RequestDocuments />} />
           <Route path="/operaciones/solicitudes/:id" element={<RequestWorkspace />} />
+          <Route path="/finanzas/solicitudes" element={<FinanceRequests />} />
+          <Route path="/finanzas/solicitudes/:id" element={<FinanceRequest />} />
           <Route path="/tarifas" element={<Tariffs />} />
           <Route path="/tarifas/nueva" element={<TariffEditor mode="create" />} />
           <Route path="/tarifas/:id" element={<TariffDetail />} />
