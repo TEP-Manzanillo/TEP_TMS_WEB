@@ -111,7 +111,7 @@ function useCalculation(body: {
     if (request.transportationServiceId === null && request.commercialServiceId === null) return
     let cancelled = false
     const timer = setTimeout(() => {
-      api<TariffCalculation>('/tarifas/calcular', { method: 'POST', body: request })
+      api<TariffCalculation>('/tarifas/calcular', { method: 'POST', body: request, silent: true })
         .then((data) => {
           if (!cancelled) setResult({ key, data })
         })

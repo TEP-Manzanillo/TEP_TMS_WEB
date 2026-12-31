@@ -124,6 +124,7 @@ export interface OpsRequest extends RequestHeader {
 /** Solicitud cerrada como la ve Finanzas: precio de venta, sin costo ni margen. */
 export interface FinanceRequest {
   id: number
+  clientId: number
   clientName: string | null
   legalName: string | null
   rfc: string | null
@@ -210,8 +211,8 @@ export function useRequestList<T>(path: string, refreshMs?: number) {
   useEffect(() => {
     let cancelled = false
 
-    const load = () =>
-      api<T[]>(path)
+    const load = (silent = false) =>
+      api<T[]>(path, { silent })
         .then((result) => {
           if (cancelled) return
           setRows(result)
@@ -222,7 +223,7 @@ export function useRequestList<T>(path: string, refreshMs?: number) {
         })
 
     void load()
-    const timer = refreshMs ? setInterval(() => void load(), refreshMs) : undefined
+    const timer = refreshMs ? setInterval(() => void load(true), refreshMs) : undefined
     return () => {
       cancelled = true
       clearInterval(timer)
@@ -244,7 +245,7 @@ export function useNewRequestsCount(enabled: boolean): number {
     let cancelled = false
 
     const load = () =>
-      api<OpsRequest[]>('/solicitudes/operaciones')
+      api<OpsRequest[]>('/solicitudes/operaciones', { silent: true })
         .then((rows) => {
           if (!cancelled) setCount(rows.filter((r) => r.status === STATUS.Sent).length)
         })

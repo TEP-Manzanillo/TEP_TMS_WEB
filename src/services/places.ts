@@ -33,7 +33,7 @@ export function useMaps() {
     () => ({
       /** `session` agrupa las búsquedas y la selección en una sola sesión de cobro. */
       search: (text: string, session: string) =>
-        api<PlaceSuggestion[]>(`/mapas/lugares?${new URLSearchParams({ texto: text, sesion: session })}`),
+        api<PlaceSuggestion[]>(`/mapas/lugares?${new URLSearchParams({ texto: text, sesion: session })}`, { silent: true }),
       details: (placeId: string, session: string) =>
         api<PlaceDetails>(`/mapas/lugares/${encodeURIComponent(placeId)}?${new URLSearchParams({ sesion: session })}`),
       /** Ruta por carretera (de auto, un sentido): kilómetros y trazo. */
@@ -41,7 +41,7 @@ export function useMaps() {
         const key = JSON.stringify([origin, destination])
         let found = routes.get(key)
         if (!found) {
-          found = api<Route>('/mapas/distancia', { method: 'POST', body: { origin, destination } })
+          found = api<Route>('/mapas/distancia', { method: 'POST', body: { origin, destination }, silent: true })
           found.catch(() => routes.delete(key))
           routes.set(key, found)
         }

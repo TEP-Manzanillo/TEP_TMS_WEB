@@ -43,6 +43,7 @@ export const CATALOGS: CatalogDef[] = [
     title: 'Clientes',
     singular: 'cliente',
     description: 'Empresas a las que se les presta servicio.',
+    documents: 'client',
     fields: [
       text('legalName', 'Razón social', { maxLength: 250 }),
       text('tradeName', 'Nombre comercial', { maxLength: 250 }),
@@ -90,8 +91,8 @@ export const CATALOGS: CatalogDef[] = [
     key: 'servicios-comerciales',
     icon: 'briefcase',
     group: 'Comercial',
-    title: 'Servicios comerciales',
-    singular: 'servicio comercial',
+    title: 'Servicios a la Carga',
+    singular: 'servicio a la Carga',
     description: 'Servicios adicionales con costo de referencia.',
     fields: [
       text('name', 'Nombre', { required: true, maxLength: 150 }),

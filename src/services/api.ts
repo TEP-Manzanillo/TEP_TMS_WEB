@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useMsal } from '@azure/msal-react'
 import { InteractionRequiredAuthError } from '@azure/msal-browser'
 import { apiBaseUrl, apiRequest } from '../auth/msalConfig'
+import { beginLoading, endLoading } from './loading'
 
 export class ApiError extends Error {
   status: number
@@ -58,6 +59,8 @@ interface RequestOptions {
   body?: unknown
   /** 'blob' para descargar archivos. */
   responseType?: 'json' | 'blob'
+  /** Sin indicador de carga: refrescos automáticos, cálculos mientras se escribe y miniaturas. */
+  silent?: boolean
 }
 
 /** Cliente de la API: adjunta el token de MSAL y traduce los errores. */
@@ -65,31 +68,36 @@ export function useApi() {
   const { instance, accounts } = useMsal()
 
   return useCallback(
-    async <T>(path: string, { method = 'GET', body, responseType = 'json' }: RequestOptions = {}): Promise<T> => {
+    async <T>(path: string, { method = 'GET', body, responseType = 'json', silent = false }: RequestOptions = {}): Promise<T> => {
       const account = accounts[0]
       if (!account) throw new ApiError('Sesión no iniciada.', 401)
 
-      let accessToken: string
+      if (!silent) beginLoading()
       try {
-        ;({ accessToken } = await instance.acquireTokenSilent({ ...apiRequest, account }))
-      } catch (error) {
-        if (error instanceof InteractionRequiredAuthError) {
-          await instance.acquireTokenRedirect({ ...apiRequest, account })
+        let accessToken: string
+        try {
+          ;({ accessToken } = await instance.acquireTokenSilent({ ...apiRequest, account }))
+        } catch (error) {
+          if (error instanceof InteractionRequiredAuthError) {
+            await instance.acquireTokenRedirect({ ...apiRequest, account })
+          }
+          throw new ApiError('No se pudo obtener el acceso a la API.', 401)
         }
-        throw new ApiError('No se pudo obtener el acceso a la API.', 401)
-      }
 
-      const res = await fetch(`${apiBaseUrl}${path}`, {
-        method,
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          ...(body !== undefined && !(body instanceof FormData) && { 'Content-Type': 'application/json' }),
-        },
-        body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-      })
-      if (!res.ok) throw await toApiError(res)
-      if (res.status === 204) return undefined as T
-      return (responseType === 'blob' ? await res.blob() : await res.json()) as T
+        const res = await fetch(`${apiBaseUrl}${path}`, {
+          method,
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            ...(body !== undefined && !(body instanceof FormData) && { 'Content-Type': 'application/json' }),
+          },
+          body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+        })
+        if (!res.ok) throw await toApiError(res)
+        if (res.status === 204) return undefined as T
+        return (responseType === 'blob' ? await res.blob() : await res.json()) as T
+      } finally {
+        if (!silent) endLoading()
+      }
     },
     [instance, accounts],
   )

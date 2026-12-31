@@ -4,6 +4,7 @@ import Icon from '../components/Icon'
 import Modal from '../components/Modal'
 import CatalogForm from '../components/catalog/CatalogForm'
 import DocumentsView from '../components/catalog/DocumentsView'
+import ClientDocuments from '../components/requests/ClientDocuments'
 import { btnAccent, btnDanger, btnGhost, card, fieldBase } from '../components/ui'
 import { CATALOGS, getCatalog } from '../catalogs/definitions'
 import {
@@ -467,7 +468,13 @@ export function CatalogView({
 
       {modal?.mode === 'docs' && def.documents && (
         <Modal title={`Documentación · ${def.display(modal.row, ctx)}`} onClose={closeModal}>
-          <DocumentsView owner={def.documents} row={modal.row} />
+          {def.documents === 'client' ? (
+            <div className="max-h-[65svh] overflow-y-auto">
+              <ClientDocuments clientId={modal.row.id} />
+            </div>
+          ) : (
+            <DocumentsView owner={def.documents} row={modal.row} />
+          )}
           <div className="flex justify-end border-t border-line px-6 py-4 sm:px-8">
             <button type="button" onClick={closeModal} className={btnGhost}>
               Cerrar

@@ -22,7 +22,7 @@ export default function DocumentPreview({ path, doc }: { path: string; doc: Requ
     let cancelled = false
     let objectUrl: string | null = null
 
-    api<Blob>(`${path}/${doc.id}/archivo`, { responseType: 'blob' })
+    api<Blob>(`${path}/${doc.id}/archivo`, { responseType: 'blob', silent: true })
       .then((blob) => {
         if (cancelled) return
         objectUrl = URL.createObjectURL(blob)

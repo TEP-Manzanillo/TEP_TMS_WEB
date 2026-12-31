@@ -116,7 +116,7 @@ function usePrices(form: FormState, requestId: number | null, enabled: boolean) 
     if (!enabled || !body.clientId) return
     let cancelled = false
     const timer = setTimeout(() => {
-      api<(PricedLine | null)[]>('/solicitudes/precios', { method: 'POST', body })
+      api<(PricedLine | null)[]>('/solicitudes/precios', { method: 'POST', body, silent: true })
         .then((lines) => {
           if (!cancelled) setResult({ key, lines })
         })

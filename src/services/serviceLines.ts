@@ -87,7 +87,7 @@ export function containerError(c: ContainerForm): string | null {
   }
   // El número puede llegar después; si está, debe ser válido.
   const number = c.number.trim().toUpperCase()
-  if (number && !isValidContainerNumber(number)) return `El número ${number} no es válido (revisa el dígito verificador).`
+  if (number && !isValidContainerNumber(number)) return `El número ${number} no es válido (deben ser 4 letras y 7 números).`
   if (!c.containerTypeId) return 'Elige el tipo de contenedor.'
   return c.cargoTypeId ? null : 'Elige el tipo de carga.'
 }

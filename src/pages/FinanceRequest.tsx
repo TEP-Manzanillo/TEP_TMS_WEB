@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ChargesSection from '../components/requests/ChargesSection'
+import ClientDocuments from '../components/requests/ClientDocuments'
 import DocumentsSection from '../components/requests/DocumentsSection'
 import { btnGhost, card, cardTitle } from '../components/ui'
 import { errorMessage, useApi } from '../services/api'
 import { containerLabel, folio, formatAppointment, money } from '../services/requests'
 import type { FinanceRequest as Request } from '../services/requests'
+import { REQUEST_DOCUMENTS } from '../services/requestExtras'
 import type { AdditionalCharge, RequestDocument } from '../services/requestExtras'
 import { OPERATION_TYPES, optionName } from '../services/tariffs'
 
@@ -137,12 +139,13 @@ export default function FinanceRequest() {
         onChanged={() => {}}
       />
       <DocumentsSection
-        requestId={request.id}
+        path={`/solicitudes/${request.id}/documentos`}
         documents={documents}
+        kinds={REQUEST_DOCUMENTS}
         canUpload={false}
-        clientOnly={false}
         onChanged={() => {}}
       />
+      <ClientDocuments clientId={request.clientId} />
     </>
   )
 }

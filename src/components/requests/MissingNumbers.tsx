@@ -26,7 +26,7 @@ export default function MissingNumbers({
   const save = async (event: FormEvent, id: number) => {
     event.preventDefault()
     const number = (values[id] ?? '').replace(/\s/g, '').toUpperCase()
-    if (!isValidContainerNumber(number)) return setError(`El número ${number} no es válido (revisa el dígito verificador).`)
+    if (!isValidContainerNumber(number)) return setError(`El número ${number} no es válido (deben ser 4 letras y 7 números).`)
     setBusy(true)
     setError(null)
     try {

@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import Login from './pages/Login'
 import AppLayout from './components/AppLayout'
+import LoadingOverlay from './components/LoadingOverlay'
 import RequireRole from './auth/RequireRole'
 import Catalog from './pages/Catalog'
 import CatalogDetail from './pages/CatalogDetail'
@@ -42,6 +43,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <LoadingOverlay />
       <Routes>
         <Route
           path="/login"

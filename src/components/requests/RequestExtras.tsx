@@ -9,7 +9,7 @@ import { btnAccent, btnGhost, btnPrimary, card, cardTitle } from '../ui'
 import { hasRole, useRoles } from '../../auth/roles'
 import { errorMessage, useApi } from '../../services/api'
 import { STATUS, formatDateTime } from '../../services/requests'
-import { POD_DOCUMENT } from '../../services/requestExtras'
+import { POD_DOCUMENT, REQUEST_DOCUMENTS } from '../../services/requestExtras'
 import type { AdditionalCharge, RequestDocument, RequestLog } from '../../services/requestExtras'
 import type { RequestContainer } from '../../services/requests'
 
@@ -108,7 +108,7 @@ export default function RequestExtras({
       <div className="flex flex-wrap justify-end gap-3 px-2">
         <Link to={`/${section}/solicitudes/${requestId}/documentos`} className={btnGhost}>
           <Icon name="file" />
-          Documentos{data ? ` (${data.documents.length})` : ''}
+          Documentos{data ? ` (${data.documents.filter((d) => REQUEST_DOCUMENTS.includes(d.type)).length})` : ''}
         </Link>
         {canAddService && (
           <button type="button" onClick={() => setModal('service')} className={btnGhost}>

@@ -1,17 +1,11 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import DocumentPreview from './DocumentPreview'
 import Icon from '../Icon'
 import { btnAccent, btnGhost, card, cardTitle, fieldBase, fieldLabel } from '../ui'
 import { errorMessage, useApi } from '../../services/api'
 import { formatDateTime } from '../../services/requests'
-import {
-  CLIENT_DOCUMENTS,
-  DOCUMENT_KINDS,
-  DESCRIBED_DOCUMENTS,
-  MULTI_FILE_DOCUMENTS,
-  REQUIRED_CLIENT_DOCUMENTS,
-} from '../../services/requestExtras'
+import { DOCUMENT_KINDS, DESCRIBED_DOCUMENTS, MULTI_FILE_DOCUMENTS } from '../../services/requestExtras'
 import type { RequestDocument } from '../../services/requestExtras'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.xml'
@@ -20,25 +14,31 @@ const MAX_BYTES = 10 * 1024 * 1024
 const fileSize = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
-/** Carga y vista previa de los documentos de una solicitud. La API valida los mismos permisos. */
+/** Carga y vista previa de documentos (de una solicitud o de un cliente). La API valida los mismos permisos. */
 export default function DocumentsSection({
-  requestId,
+  title = 'Documentos',
+  path,
   documents,
   canUpload,
-  clientOnly,
+  kinds,
   onChanged,
+  children,
 }: {
-  requestId: number
+  title?: string
+  /** Ruta de la API de estos documentos. */
+  path: string
   documents: RequestDocument[]
   canUpload: boolean
-  /** Comercial: ve todo, pero solo sube y quita los documentos del cliente. */
-  clientOnly: boolean
+  /** Tipos que se muestran y se pueden subir. */
+  kinds: number[]
   onChanged: () => void
+  /** Avisos que van antes de la carga. */
+  children?: ReactNode
 }) {
   const api = useApi()
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
-  const path = `/solicitudes/${requestId}/documentos`
+  const shown = documents.filter((d) => kinds.includes(d.type))
 
   const download = async (doc: RequestDocument) => {
     setError(null)
@@ -71,12 +71,12 @@ export default function DocumentsSection({
 
   return (
     <section className={`${card} animate-rise`}>
-      <h2 className={`${cardTitle} mb-4`}>Documentos</h2>
+      <h2 className={`${cardTitle} mb-4`}>{title}</h2>
 
-      <ClientChecklist documents={documents} />
+      {children}
 
       {canUpload && (
-        <UploadForm path={path} documents={documents} clientOnly={clientOnly} onUploaded={onChanged} />
+        <UploadForm path={path} documents={shown} kinds={kinds} onUploaded={onChanged} />
       )}
 
       {error && (
@@ -85,12 +85,12 @@ export default function DocumentsSection({
         </p>
       )}
 
-      {documents.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="rounded-block bg-surface-2 px-5 py-6 text-center text-muted">Sin documentos registrados.</p>
       ) : (
         <div className="flex flex-col gap-6">
           {DOCUMENT_KINDS.map((kind) => {
-            const files = documents.filter((d) => d.type === kind.value)
+            const files = shown.filter((d) => d.type === kind.value)
             if (files.length === 0) return null
             return (
               <section key={kind.value}>
@@ -105,11 +105,14 @@ export default function DocumentsSection({
                           {fileSize(doc.sizeBytes)} · {doc.createdBy} · {formatDateTime(doc.createdDate)}
                         </p>
                       </div>
+                      {doc.needsRenewal && (
+                        <span className="rounded-full bg-warn-tint px-3 py-1 text-sm font-bold text-warn-ink">Renovar</span>
+                      )}
                       <DocumentPreview path={path} doc={doc} />
                       <button type="button" onClick={() => void download(doc)} className={`${btnGhost} !px-4`}>
                         Descargar
                       </button>
-                      {canUpload && (!clientOnly || CLIENT_DOCUMENTS.includes(doc.type)) && (
+                      {canUpload && (
                         <button
                           type="button"
                           disabled={busyId === doc.id}
@@ -133,44 +136,15 @@ export default function DocumentsSection({
   )
 }
 
-/** Los 6 documentos del cliente y cuáles ya están. */
-function ClientChecklist({ documents }: { documents: RequestDocument[] }) {
-  const has = (type: number) => documents.some((d) => d.type === type)
-  const missing = REQUIRED_CLIENT_DOCUMENTS.filter((type) => !has(type)).length
-
-  return (
-    <div className="mb-6 rounded-block bg-surface-2 p-4">
-      <h3 className="font-heading text-lg font-extrabold">Información del cliente</h3>
-      <p className={`mb-3 text-sm font-bold ${missing ? 'text-warn-ink' : 'text-ok-ink'}`}>
-        {missing
-          ? `Faltan ${missing} obligatorios: sin ellos no se puede enviar la solicitud.`
-          : '✓ Obligatorios completos.'}
-      </p>
-      <ul className="grid gap-2 text-sm sm:grid-cols-2">
-        {DOCUMENT_KINDS.filter((k) => CLIENT_DOCUMENTS.includes(k.value)).map((k) => (
-          <li key={k.value} className={has(k.value) ? 'font-bold text-ok-ink' : ''}>
-            {has(k.value) ? '✓' : '○'} {k.label}
-            {!has(k.value) && (
-              <span className="text-muted">
-                {REQUIRED_CLIENT_DOCUMENTS.includes(k.value) ? ' · obligatorio' : ' · opcional (persona moral)'}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 function UploadForm({
   path,
   documents,
-  clientOnly,
+  kinds,
   onUploaded,
 }: {
   path: string
   documents: RequestDocument[]
-  clientOnly: boolean
+  kinds: number[]
   onUploaded: () => void
 }) {
   const api = useApi()
@@ -248,7 +222,7 @@ function UploadForm({
             className={`${fieldBase} min-h-11 rounded-full`}
           >
             <option value="">Selecciona…</option>
-            {DOCUMENT_KINDS.filter((k) => !clientOnly || CLIENT_DOCUMENTS.includes(k.value)).map((k) => (
+            {DOCUMENT_KINDS.filter((k) => kinds.includes(k.value)).map((k) => (
               <option key={k.value} value={k.value}>
                 {uploaded(k.value) ? '✓ ' : ''}
                 {k.label}

@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
-import DocumentsSection from './DocumentsSection'
+import ClientDocuments from './ClientDocuments'
 import Steps from './Steps'
 import { btnAccent, btnGhost, btnPrimary, card, cardTitle } from '../ui'
-import { hasRole, useRoles } from '../../auth/roles'
 import type { LabelContext } from '../../catalogs/types'
 import { errorMessage, useApi } from '../../services/api'
 import { folio, formatAppointment, money } from '../../services/requests'
 import type { CommercialRequest } from '../../services/requests'
-import { DOCUMENT_KINDS, REQUIRED_CLIENT_DOCUMENTS } from '../../services/requestExtras'
+import { clientDocumentWarnings } from '../../services/requestExtras'
 import type { RequestDocument } from '../../services/requestExtras'
 
-/** Pasos 4 (documentos) y 5 (enviar) de un borrador ya guardado. La API valida lo mismo al enviar. */
+/** Pasos 4 (documentos) y 5 (enviar) de un borrador ya guardado. Los documentos del cliente solo avisan. */
 export default function DraftSteps({
   request,
   step,
@@ -25,15 +24,13 @@ export default function DraftSteps({
   onSent: () => void
 }) {
   const api = useApi()
-  const roles = useRoles()
   const [documents, setDocuments] = useState<RequestDocument[] | null>(null)
-  const [version, setVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
 
   useEffect(() => {
     let cancelled = false
-    api<RequestDocument[]>(`/solicitudes/${request.id}/documentos`)
+    api<RequestDocument[]>(`/clientes/${request.clientId}/documentos`)
       .then((docs) => {
         if (!cancelled) setDocuments(docs)
       })
@@ -43,11 +40,8 @@ export default function DraftSteps({
     return () => {
       cancelled = true
     }
-  }, [api, request.id, version])
+  }, [api, request.clientId, step])
 
-  const missing = DOCUMENT_KINDS.filter(
-    (k) => REQUIRED_CLIENT_DOCUMENTS.includes(k.value) && !documents?.some((d) => d.type === k.value),
-  )
   const hasTariffs = request.lines.every((l) => l.clientFeeId !== null)
 
   const send = async () => {
@@ -78,16 +72,10 @@ export default function DraftSteps({
         </p>
       )}
 
-      {!documents ? (
+      {step === 4 ? (
+        <ClientDocuments clientId={request.clientId} />
+      ) : !documents ? (
         !error && <p className={`${card} text-center font-semibold text-muted`}>Cargando documentos…</p>
-      ) : step === 4 ? (
-        <DocumentsSection
-          requestId={request.id}
-          documents={documents}
-          canUpload
-          clientOnly={!hasRole(roles, 'Operaciones')}
-          onChanged={() => setVersion((v) => v + 1)}
-        />
       ) : (
         <section className={`${card} animate-rise`}>
           <h2 className={`${cardTitle} mb-4`}>Revisar y enviar</h2>
@@ -107,15 +95,15 @@ export default function DraftSteps({
               <dd className="font-bold">{request.totals.map((t) => money(t.price, t.currency)).join(' + ')}</dd>
             </div>
             <div>
-              <dt className="text-sm font-bold text-muted">Documentos</dt>
+              <dt className="text-sm font-bold text-muted">Documentos del cliente</dt>
               <dd>{documents.length}</dd>
             </div>
           </dl>
-          {missing.length > 0 && (
-            <p className="mt-4 text-sm font-bold text-warn-ink">
-              Faltan documentos obligatorios: {missing.map((k) => k.label).join(', ')}.
+          {clientDocumentWarnings(documents).map((warning) => (
+            <p key={warning} className="mt-4 text-sm font-bold text-warn-ink">
+              {warning}
             </p>
-          )}
+          ))}
           {!hasTariffs && (
             <p className="mt-4 text-sm font-bold text-warn-ink">Para enviar, todos los servicios necesitan tarifa.</p>
           )}
@@ -133,7 +121,7 @@ export default function DraftSteps({
         ) : (
           <button
             type="button"
-            disabled={sending || !documents || missing.length > 0 || !hasTariffs}
+            disabled={sending || !hasTariffs}
             onClick={() => void send()}
             className={btnAccent}
           >

@@ -50,7 +50,7 @@ export default function ContainerSummary({
       )}
       {invalid > 0 && (
         <p role="alert" className="rounded-block bg-danger/25 p-3 text-sm font-extrabold">
-          {invalid} número(s) con dígito verificador inválido
+          {invalid} número(s) con formato inválido
         </p>
       )}
       {!readOnly && (

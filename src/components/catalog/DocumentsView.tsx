@@ -44,7 +44,7 @@ function DocumentCard({ doc }: { doc: Row }) {
     let cancelled = false
     let objectUrl: string | null = null
 
-    api<Blob>(`/documentos-proveedores/${doc.id}/archivo`, { responseType: 'blob' })
+    api<Blob>(`/documentos-proveedores/${doc.id}/archivo`, { responseType: 'blob', silent: true })
       .then((blob) => {
         if (cancelled) return
         objectUrl = URL.createObjectURL(blob)
@@ -78,6 +78,9 @@ function DocumentCard({ doc }: { doc: Row }) {
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-bold">{typeLabel(doc.type)}</p>
+        {doc.needsRenewal === true && (
+          <span className="rounded-full bg-warn-tint px-3 py-1 text-sm font-bold text-warn-ink">Renovar (febrero)</span>
+        )}
       </div>
       <p className="break-all text-sm text-muted">{path}</p>
       {unavailable && (

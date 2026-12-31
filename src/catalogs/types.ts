@@ -75,7 +75,7 @@ export interface CatalogDef {
   /** Ruta entre dos lugares: `originId` y `destinationId` llenan `km` con Google Maps. */
   routeDistance?: boolean
   /** Habilita el botón "Ver documentación" (documentos del proveedor o de la unidad). */
-  documents?: 'supplier' | 'unit'
+  documents?: 'supplier' | 'unit' | 'client'
   /**
    * No tiene opción de menú: se administra dentro del registro padre, ligado por `field`.
    * `inModal`: como sección del modal de editar y ver detalles; si no, en la página de detalle del padre.

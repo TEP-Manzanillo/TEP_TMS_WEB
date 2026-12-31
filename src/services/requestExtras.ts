@@ -28,7 +28,9 @@ export const DOCUMENT_KINDS: Array<{ value: number; label: string; icon: IconNam
 export const OTHER_DOCUMENT = 14
 /** Información del cliente: es lo único que Comercial sube y quita. Las dos últimas son de persona moral. */
 export const CLIENT_DOCUMENTS = [17, 18, 19, 20, 21, 22]
-/** Sin ellas no se puede enviar la solicitud. */
+/** Los propios de cada solicitud. */
+export const REQUEST_DOCUMENTS = DOCUMENT_KINDS.map((k) => k.value).filter((value) => !CLIENT_DOCUMENTS.includes(value))
+/** Los que se piden a todos; si faltan solo se avisa. */
 export const REQUIRED_CLIENT_DOCUMENTS = [17, 18, 19, 20]
 /** Obligatorio para finalizar la orden. */
 export const POD_DOCUMENT = 5
@@ -40,6 +42,17 @@ export const DESCRIBED_DOCUMENTS: Record<number, string> = {
 }
 /** POD, foto de entrega y captura GPS acumulan archivos; los demás se reemplazan. */
 export const MULTI_FILE_DOCUMENTS = [5, 6, 7]
+
+/** Avisos de los documentos del cliente: obligatorios que faltan y los que toca renovar. */
+export function clientDocumentWarnings(documents: RequestDocument[]): string[] {
+  const names = (types: number[]) => DOCUMENT_KINDS.filter((k) => types.includes(k.value)).map((k) => k.label).join(', ')
+  const missing = REQUIRED_CLIENT_DOCUMENTS.filter((type) => !documents.some((d) => d.type === type))
+  const renew = documents.filter((d) => d.needsRenewal).map((d) => d.type)
+  return [
+    ...(missing.length ? [`Faltan documentos del cliente: ${names(missing)}.`] : []),
+    ...(renew.length ? [`Toca renovar (febrero): ${names(renew)}.`] : []),
+  ]
+}
 
 export const CHARGE_TYPES = [
   { value: 1, label: 'Estadía' },
@@ -58,6 +71,8 @@ export interface RequestDocument {
   description: string | null
   createdBy: string | null
   createdDate: string
+  /** Solo documentos del cliente: toca renovarlo (febrero). */
+  needsRenewal?: boolean
 }
 
 export interface AdditionalCharge {

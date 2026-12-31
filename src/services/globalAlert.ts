@@ -33,7 +33,7 @@ export function useGlobalAlert(): GlobalAlert | null {
     let cancelled = false
 
     const load = () =>
-      void api<GlobalAlert | undefined>(PATH)
+      void api<GlobalAlert | undefined>(PATH, { silent: true })
         .then((data) => {
           if (!cancelled) setAlert(data ?? null)
         })

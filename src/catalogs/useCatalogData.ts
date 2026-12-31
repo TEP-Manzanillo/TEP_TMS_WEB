@@ -17,8 +17,8 @@ export function useCatalogData(def: CatalogDef, refreshMs?: number) {
     let cancelled = false
     const keys = [def.key, ...neededCatalogKeys(def)]
 
-    const load = () =>
-      Promise.all(keys.map((key) => api<Row[]>(`/${key}`)))
+    const load = (silent = false) =>
+      Promise.all(keys.map((key) => api<Row[]>(`/${key}`, { silent })))
         .then((results) => {
           if (cancelled) return
           setData(Object.fromEntries(keys.map((key, i) => [key, results[i]])))
@@ -29,7 +29,7 @@ export function useCatalogData(def: CatalogDef, refreshMs?: number) {
         })
 
     void load()
-    const timer = refreshMs ? setInterval(() => void load(), refreshMs) : undefined
+    const timer = refreshMs ? setInterval(() => void load(true), refreshMs) : undefined
 
     return () => {
       cancelled = true
